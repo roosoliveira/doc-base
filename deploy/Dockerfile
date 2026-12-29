@@ -1,6 +1,6 @@
 # Imagem única do monorepo; o serviço é escolhido por APP (api | mcp | collab | worker)
 FROM node:22-bookworm-slim AS base
-RUN corepack enable && npm i -g pnpm@10
+RUN npm i -g pnpm@10.34.10
 WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile
