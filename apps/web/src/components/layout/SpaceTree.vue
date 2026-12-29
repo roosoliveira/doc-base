@@ -49,7 +49,7 @@ watch([activeSlug, () => tree.data.value], () => {
 </script>
 
 <template>
-  <div class="grid gap-0.5">
+  <div class="grid grid-cols-1 gap-0.5">
     <template v-if="tree.isLoading.value">
       <Skeleton v-for="i in 6" :key="i" class="mx-2 my-1 h-5" :style="{ width: `${55 + ((i * 17) % 40)}%` }" />
     </template>
@@ -80,7 +80,7 @@ watch([activeSlug, () => tree.data.value], () => {
             </button>
           </Tooltip>
         </div>
-        <div v-show="!collapsed.has(col.id)" class="ml-[13px] grid gap-0.5 border-l pl-1.5">
+        <div v-show="!collapsed.has(col.id)" class="ml-[13px] grid grid-cols-1 gap-0.5 border-l pl-1.5">
           <RouterLink
             v-for="d in col.documents" :key="d.id" :to="nav.doc(d.slug)"
             :class="cn('tree-item', activeSlug === d.slug && 'tree-item--active')"

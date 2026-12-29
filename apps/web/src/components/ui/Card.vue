@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { cn } from '@/lib/utils';
-const props = defineProps<{ title?: string; description?: string; class?: string; bodyClass?: string; padded?: boolean; interactive?: boolean }>();
+const props = defineProps<{ title?: string; description?: string; class?: string; bodyClass?: string; /** adiciona p-5 ao corpo (opt-in) */ padded?: boolean; interactive?: boolean }>();
 </script>
 
 <template>
@@ -20,7 +20,7 @@ const props = defineProps<{ title?: string; description?: string; class?: string
       </slot>
       <div v-if="$slots.actions" class="flex shrink-0 items-center gap-2"><slot name="actions" /></div>
     </div>
-    <div :class="cn(padded !== false && 'p-5', (title || $slots.header) && padded !== false && 'pt-4', bodyClass)">
+    <div :class="cn(padded && 'p-5', (title || $slots.header) && padded && 'pt-4', bodyClass)">
       <slot />
     </div>
     <div v-if="$slots.footer" class="flex items-center justify-end gap-2 border-t px-5 py-3 bg-muted/30 rounded-b-xl">

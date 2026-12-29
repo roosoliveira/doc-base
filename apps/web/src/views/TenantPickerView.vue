@@ -25,7 +25,7 @@ onMounted(() => {
 
     <div v-if="session.tenants.length" class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <RouterLink v-for="tn in session.tenants" :key="tn.id" :to="{ name: 'home', params: { tenant: tn.slug } }" class="group rounded-xl focus-visible:ring-2 focus-visible:ring-ring">
-        <Card interactive class="h-full">
+        <Card padded interactive class="h-full">
           <div class="flex items-start gap-3">
             <TenantLogo :slug="tn.slug" :name="tn.name" :theme="tn.theme" size="lg" />
             <div class="min-w-0 flex-1">
@@ -42,7 +42,7 @@ onMounted(() => {
       <EmptyState :icon="Building2" :title="t('tenant.noneTitle')" :description="t('tenant.noneDesc')" />
     </Card>
 
-    <Card v-if="session.isSuperAdmin" class="mt-8">
+    <Card v-if="session.isSuperAdmin" padded class="mt-8">
       <div class="flex flex-wrap items-center gap-4">
         <div class="flex size-10 items-center justify-center rounded-xl bg-amber-500/15"><ShieldHalf class="size-5 text-amber-600" /></div>
         <div class="flex-1">

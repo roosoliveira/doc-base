@@ -39,7 +39,7 @@ async function send() {
     <PageHeader :title="t('access.requestTitle')" :description="t('access.requestDesc')" :icon="KeyRound" />
     <div v-if="list.isLoading.value" class="grid gap-3 sm:grid-cols-2"><Skeleton v-for="i in 4" :key="i" class="h-20 rounded-xl" /></div>
     <div v-else-if="list.data.value?.length" class="grid gap-3 sm:grid-cols-2">
-      <Card v-for="s in list.data.value" :key="s.id">
+      <Card v-for="s in list.data.value" :key="s.id" padded>
         <div class="flex items-center gap-3">
           <SpaceIcon :icon="s.icon" :name="s.name" />
           <div class="min-w-0 flex-1">

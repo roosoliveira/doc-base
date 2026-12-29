@@ -58,7 +58,7 @@ const themes: { v: ThemeMode; icon: typeof Sun; label: string }[] = [
 <template>
   <div class="grid gap-6">
     <PageHeader :title="t('profile.title')" :description="t('profile.subtitle')" />
-    <Card :title="t('profile.account')">
+    <Card padded :title="t('profile.account')">
       <form class="grid gap-5 md:grid-cols-[auto_1fr]" @submit.prevent="save">
         <Avatar :name="session.user?.name" :src="session.user?.image" size="lg" class="md:row-span-3" />
         <div class="grid gap-4 sm:grid-cols-2">

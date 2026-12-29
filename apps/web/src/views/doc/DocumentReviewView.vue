@@ -139,7 +139,7 @@ async function decide() {
           </section>
 
           <aside class="grid content-start gap-6">
-            <Card :title="t('review.decision')">
+            <Card padded :title="t('review.decision')">
               <div class="grid gap-2">
                 <Tooltip :content="r.canDecide ? null : r.cannotDecideReason">
                   <span class="grid"><Button variant="success" :disabled="!r.canDecide" @click="openDecision('approve')"><Check />{{ t('review.approve') }}</Button></span>
@@ -150,10 +150,10 @@ async function decide() {
                 <p v-if="!r.canDecide && r.cannotDecideReason" class="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground"><Info class="mt-px size-3.5 shrink-0" />{{ r.cannotDecideReason }}</p>
               </div>
             </Card>
-            <Card :title="t('review.timeline')">
+            <Card padded :title="t('review.timeline')">
               <DecisionsTimeline :decisions="r.decisions" :submitted-at="r.submittedAt" :steps="r.steps" />
             </Card>
-            <Card v-if="doc.level >= 2" :title="t('editor.tabs.comments')">
+            <Card v-if="doc.level >= 2" padded :title="t('editor.tabs.comments')">
               <template #actions><MessageSquare class="size-4 text-muted-foreground" /></template>
               <CommentsPanel :document-id="doc.id" :language="language" />
             </Card>

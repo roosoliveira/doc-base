@@ -65,7 +65,7 @@ const roleLabel = computed(() => (space.value ? t(`roles.space.${space.value.lev
         <h2 class="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">{{ t('space.collections') }}</h2>
         <div v-if="tree.isLoading.value" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><Skeleton v-for="i in 3" :key="i" class="h-36 rounded-xl" /></div>
         <div v-else-if="tree.data.value?.collections.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card v-for="c in tree.data.value.collections" :key="c.id" class="flex flex-col">
+          <Card v-for="c in tree.data.value.collections" :key="c.id" padded class="flex flex-col">
             <div class="flex items-start gap-3">
               <span class="flex size-9 items-center justify-center rounded-lg bg-primary-soft"><FolderOpen class="size-4 text-primary" /></span>
               <div class="min-w-0 flex-1">
