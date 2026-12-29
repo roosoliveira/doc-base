@@ -87,11 +87,12 @@ services:
       - key: S3_SECRET_KEY
         sync: false
       # e-mail (convite, magic link) via Amazon SES. Campos separados: a senha SMTP do SES
-      # tem caracteres (# ^ } & =) que quebram uma SMTP_URL sem codificação
+      # tem caracteres (# ^ } & =) que quebram uma SMTP_URL sem codificação.
+      # Porta 2465 (TLS): o plano grátis bloqueia a saída nas portas 25, 465 e 587
       - key: SMTP_HOST
         value: email-smtp.us-east-1.amazonaws.com
       - key: SMTP_PORT
-        value: "465"
+        value: "2465"
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASS
