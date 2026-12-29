@@ -9,7 +9,7 @@ const fieldId = props.id ?? `f-${autoId}`;
 </script>
 
 <template>
-  <div :class="cn(inline ? 'flex items-center justify-between gap-4' : 'grid gap-1.5', props.class)">
+  <div :class="cn(inline ? 'flex items-center justify-between gap-4' : 'grid content-start gap-1.5', props.class)">
     <div v-if="label || $slots.label" :class="inline ? 'min-w-0' : ''">
       <label :for="fieldId" class="text-sm font-medium leading-none">
         <slot name="label">{{ label }}</slot>
