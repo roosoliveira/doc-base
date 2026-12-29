@@ -1,0 +1,166 @@
+# Blueprint do DocBase no Render, 100% no plano grátis.
+#
+# Limitações aceitas (plano grátis):
+# - Sem app worker (background worker não tem plano grátis): jobs rodam inline (JOBS_INLINE=1)
+#   no processo que os enfileira. Sem exportação em PDF (precisa do Chromium do worker) e sem
+#   as rotinas diárias de expurgo (Lixeira, Empresas excluídas, auditoria).
+# - Sem Redis: com jobs inline o BullMQ não é usado.
+# - Web services grátis hibernam após 15 min sem tráfego (~1 min para acordar) e não RECEBEM
+#   tráfego da rede privada: o nginx do docbase-web fala com api/collab pelas URLs públicas.
+# - Banco: Supabase (fora do Render), via pooler. DATABASE_OWNER_URL e DATABASE_APP_URL são
+#   pedidas no painel ao criar o Blueprint (só no docbase-api; mcp e collab copiam de lá).
+#   Copie host/usuário do botão "Connect" do Supabase e termine as URLs com
+#   ?uselibpqcompat=true&sslmode=require — só "sslmode=require" o pg trata como verify-full e
+#   falha com "self-signed certificate in certificate chain" (CA própria do Supabase).
+#
+# URLs públicas: assumem que os nomes abaixo viram <nome>.onrender.com. Se o Render acrescentar
+# sufixo a algum serviço, ajuste o grupo docbase-urls (e VITE_* / *_UPSTREAM do docbase-web).
+
+envVarGroups:
+  - name: docbase-urls
+    envVars:
+      - key: APP_URL
+        value: https://docbase-web.onrender.com
+      # API_URL: usada pelo Nuxt (server-side) e como origem confiável do Better Auth
+      - key: API_URL
+        value: https://docbase-api.onrender.com
+      # o SPA expõe /.well-known e /oauth/* da API no próprio domínio (proxy do nginx)
+      - key: API_PUBLIC_URL
+        value: https://docbase-web.onrender.com
+      - key: MCP_URL
+        value: https://docbase-mcp.onrender.com
+      - key: MCP_PUBLIC_URL
+        value: https://docbase-mcp.onrender.com
+      - key: PUBLIC_SITE_URL
+        value: https://docbase-public.onrender.com
+      - key: PUBLIC_SITE_HOST
+        value: docbase-public.onrender.com
+  - name: docbase-runtime
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JOBS_INLINE
+        value: "1"
+      - key: EMBEDDINGS_PROVIDER
+        value: local
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+
+services:
+  - type: web
+    name: docbase-api
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    # sem preDeployCommand no plano grátis: migra a cada start (idempotente)
+    dockerCommand: sh -c "pnpm db:migrate && pnpm --filter @docbase/api start"
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP
+        value: api
+      - key: API_PORT
+        value: "10000"
+      # Supabase, pooler em modo sessão (5432), usuário postgres.<ref>: migrações e operações de sistema
+      - key: DATABASE_OWNER_URL
+        sync: false
+      # Supabase, pooler em modo transação (6543), usuário docbase_app.<ref>. A senha desta URL é
+      # aplicada ao papel docbase_app pela migração (troca a senha de dev)
+      - key: DATABASE_APP_URL
+        sync: false
+      - fromGroup: docbase-urls
+      - fromGroup: docbase-runtime
+      - key: SUPER_ADMIN_EMAILS
+        sync: false
+      # S3-compatível (ex.: Cloudflare R2): imagens, importação e exportação
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        value: docbase
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      # e-mail (convite, magic link). Ex.: smtps://usuario:senha@smtp.provedor.com:465
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+  - type: web
+    name: docbase-mcp
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: APP
+        value: mcp
+      - key: MCP_PORT
+        value: "10000"
+      - key: DATABASE_OWNER_URL
+        fromService: { name: docbase-api, type: web, envVarKey: DATABASE_OWNER_URL }
+      - key: DATABASE_APP_URL
+        fromService: { name: docbase-api, type: web, envVarKey: DATABASE_APP_URL }
+      - fromGroup: docbase-urls
+      - fromGroup: docbase-runtime
+
+  - type: web
+    name: docbase-collab
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: APP
+        value: collab
+      - key: COLLAB_PORT
+        value: "10000"
+      - key: DATABASE_OWNER_URL
+        fromService: { name: docbase-api, type: web, envVarKey: DATABASE_OWNER_URL }
+      - key: DATABASE_APP_URL
+        fromService: { name: docbase-api, type: web, envVarKey: DATABASE_APP_URL }
+      - fromGroup: docbase-urls
+      - fromGroup: docbase-runtime
+
+  - type: web
+    name: docbase-public
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./deploy/Dockerfile.public
+    dockerContext: .
+    envVars:
+      - key: PORT
+        value: "10000"
+      - fromGroup: docbase-urls
+      - key: NODE_ENV
+        value: production
+
+  - type: web
+    name: docbase-web
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./deploy/Dockerfile.web
+    dockerContext: .
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: API_UPSTREAM
+        value: https://docbase-api.onrender.com
+      - key: COLLAB_UPSTREAM
+        value: https://docbase-collab.onrender.com
+      # build args do Vite (o Render repassa as variáveis de ambiente ao docker build)
+      - key: VITE_MCP_URL
+        value: https://docbase-mcp.onrender.com/mcp
+      - key: VITE_PUBLIC_SITE_URL
+        value: https://docbase-public.onrender.com

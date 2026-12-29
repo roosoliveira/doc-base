@@ -27,8 +27,22 @@ let ownerPool: pg.Pool | null = null;
 let appDb: Db | null = null;
 let ownerDb: Db | null = null;
 
+/**
+ * DATABASE_APP_URL explícita, ou derivada da DATABASE_OWNER_URL trocando o usuário por `docbase_app`
+ * (senha em DATABASE_APP_PASSWORD) — útil em hospedagens que só expõem a URL do dono (Render).
+ */
+export function appUrlFromEnv(): string | undefined {
+  if (process.env.DATABASE_APP_URL) return process.env.DATABASE_APP_URL;
+  const owner = process.env.DATABASE_OWNER_URL;
+  if (!owner) return undefined;
+  const u = new URL(owner);
+  u.username = 'docbase_app';
+  u.password = encodeURIComponent(process.env.DATABASE_APP_PASSWORD ?? 'docbase_app');
+  return u.toString();
+}
+
 export function configureDb(opts: { appUrl?: string; ownerUrl?: string } = {}) {
-  const appUrl = opts.appUrl ?? process.env.DATABASE_APP_URL;
+  const appUrl = opts.appUrl ?? appUrlFromEnv();
   const ownerUrl = opts.ownerUrl ?? process.env.DATABASE_OWNER_URL;
   if (!appUrl || !ownerUrl) throw new Error('DATABASE_APP_URL e DATABASE_OWNER_URL são obrigatórias');
   appPool = new pg.Pool({ connectionString: appUrl, max: 20 });

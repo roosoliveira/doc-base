@@ -27,6 +27,14 @@ export async function migrate(ownerUrl = process.env.DATABASE_OWNER_URL!) {
         throw new Error(`falha em ${f}: ${(e as Error).message}`);
       }
     }
+    // a migração cria docbase_app com senha de dev; aplica a senha configurada
+    // (DATABASE_APP_PASSWORD ou a que está na própria DATABASE_APP_URL)
+    const appPassword = process.env.DATABASE_APP_PASSWORD
+      ?? (process.env.DATABASE_APP_URL ? decodeURIComponent(new URL(process.env.DATABASE_APP_URL).password) : '');
+    if (appPassword) {
+      const { rows } = await client.query(`select format('ALTER ROLE docbase_app PASSWORD %L', $1::text) as q`, [appPassword]);
+      await client.query(rows[0].q);
+    }
   } finally {
     await client.end();
   }
