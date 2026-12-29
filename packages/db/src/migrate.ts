@@ -6,6 +6,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
 export async function migrate(ownerUrl = process.env.DATABASE_OWNER_URL!) {
+  // sem URL o pg cai em localhost:5432 e o erro (ECONNREFUSED) esconde a causa
+  if (!ownerUrl) throw new Error('DATABASE_OWNER_URL não definida');
   const client = new pg.Client({ connectionString: ownerUrl });
   await client.connect();
   try {
