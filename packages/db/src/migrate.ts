@@ -5,9 +5,27 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
+/** Falha cedo com uma mensagem clara (sem expor a senha) quando a URL não é postgres://usuario:senha@host:porta/banco. */
+function assertPostgresUrl(name: string, value: string) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${name} não é uma URL válida (esperado postgres://usuario:senha@host:porta/banco)`);
+  }
+  const host = url.hostname;
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) || !host.includes('.') && host !== 'localhost') {
+    throw new Error(
+      `${name} inválida: protocolo "${url.protocol}", host "${host}". Esperado postgres://usuario:senha@host:porta/banco ` +
+        '— sem "https://" no host e com caracteres especiais da senha codificados (ex.: @ → %40, # → %23).',
+    );
+  }
+}
+
 export async function migrate(ownerUrl = process.env.DATABASE_OWNER_URL!) {
   // sem URL o pg cai em localhost:5432 e o erro (ECONNREFUSED) esconde a causa
   if (!ownerUrl) throw new Error('DATABASE_OWNER_URL não definida');
+  assertPostgresUrl('DATABASE_OWNER_URL', ownerUrl);
   const client = new pg.Client({ connectionString: ownerUrl });
   await client.connect();
   try {
