@@ -22,5 +22,19 @@ jobs:
       - run: pnpm test
       - run: pnpm --filter @docbase/web build
       - run: pnpm --filter @docbase/public build
-      - run: npx playwright install --with-deps chromium
-      - run: docker compose up -d postgres mailpit && pnpm db:migrate && pnpm test:e2e
+      - run: pnpm --filter @docbase/e2e exec playwright install --with-deps chromium
+      - run: docker compose up -d --wait postgres mailpit && pnpm db:migrate
+      # O E2E roda contra a stack de dev: sobe tudo em segundo plano e espera as portas
+      - name: Subir a stack
+        run: |
+          for s in api mcp collab worker web public; do
+            nohup pnpm dev:$s > /tmp/$s.log 2>&1 &
+          done
+          for url in http://localhost:3000 http://localhost:3100 http://localhost:5173 http://localhost:3300; do
+            for i in $(seq 1 90); do curl -s -o /dev/null "$url" && break; sleep 2; done
+            curl -s -o /dev/null "$url" || { echo "sem resposta em $url"; exit 1; }
+          done
+      - run: pnpm test:e2e
+      - name: Logs da stack
+        if: failure()
+        run: tail -n 80 /tmp/*.log
