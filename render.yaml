@@ -13,28 +13,29 @@
 #   ?uselibpqcompat=true&sslmode=require — só "sslmode=require" o pg trata como verify-full e
 #   falha com "self-signed certificate in certificate chain" (CA própria do Supabase).
 #
-# URLs públicas: assumem que os nomes abaixo viram <nome>.onrender.com. Se o Render acrescentar
-# sufixo a algum serviço, ajuste o grupo docbase-urls (e VITE_* / *_UPSTREAM do docbase-web).
+# URLs públicas: o Blueprint foi criado em modo create_new, que acrescenta o sufixo -vq7l a cada
+# recurso (docbase-api -> docbase-api-vq7l.onrender.com). Se recriar o Blueprint, atualize o sufixo
+# no grupo docbase-urls e em VITE_* / *_UPSTREAM do docbase-web.
 
 envVarGroups:
   - name: docbase-urls
     envVars:
       - key: APP_URL
-        value: https://docbase-web.onrender.com
+        value: https://docbase-web-vq7l.onrender.com
       # API_URL: usada pelo Nuxt (server-side) e como origem confiável do Better Auth
       - key: API_URL
-        value: https://docbase-api.onrender.com
+        value: https://docbase-api-vq7l.onrender.com
       # o SPA expõe /.well-known e /oauth/* da API no próprio domínio (proxy do nginx)
       - key: API_PUBLIC_URL
-        value: https://docbase-web.onrender.com
+        value: https://docbase-web-vq7l.onrender.com
       - key: MCP_URL
-        value: https://docbase-mcp.onrender.com
+        value: https://docbase-mcp-vq7l.onrender.com
       - key: MCP_PUBLIC_URL
-        value: https://docbase-mcp.onrender.com
+        value: https://docbase-mcp-vq7l.onrender.com
       - key: PUBLIC_SITE_URL
-        value: https://docbase-public.onrender.com
+        value: https://docbase-public-vq7l.onrender.com
       - key: PUBLIC_SITE_HOST
-        value: docbase-public.onrender.com
+        value: docbase-public-vq7l.onrender.com
   - name: docbase-runtime
     envVars:
       - key: NODE_ENV
@@ -156,11 +157,11 @@ services:
       - key: PORT
         value: "10000"
       - key: API_UPSTREAM
-        value: https://docbase-api.onrender.com
+        value: https://docbase-api-vq7l.onrender.com
       - key: COLLAB_UPSTREAM
-        value: https://docbase-collab.onrender.com
+        value: https://docbase-collab-vq7l.onrender.com
       # build args do Vite (o Render repassa as variáveis de ambiente ao docker build)
       - key: VITE_MCP_URL
-        value: https://docbase-mcp.onrender.com/mcp
+        value: https://docbase-mcp-vq7l.onrender.com/mcp
       - key: VITE_PUBLIC_SITE_URL
-        value: https://docbase-public.onrender.com
+        value: https://docbase-public-vq7l.onrender.com
