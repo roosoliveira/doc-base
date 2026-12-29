@@ -8,6 +8,7 @@
     "infra:down": "docker compose down",
     "db:migrate": "pnpm --filter @docbase/db migrate",
     "db:seed": "pnpm --filter @docbase/api seed",
+    "start:api:migrate": "pnpm db:migrate && pnpm --filter @docbase/api start",
     "dev:api": "pnpm --filter @docbase/api dev",
     "dev:mcp": "pnpm --filter @docbase/mcp dev",
     "dev:worker": "pnpm --filter @docbase/worker dev",

@@ -56,7 +56,7 @@ services:
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     # sem preDeployCommand no plano grátis: migra a cada start (idempotente)
-    dockerCommand: sh -c "pnpm db:migrate && pnpm --filter @docbase/api start"
+    dockerCommand: pnpm start:api:migrate # sem aspas: o Render não interpreta aspas no dockerCommand
     healthCheckPath: /api/health
     envVars:
       - key: APP
