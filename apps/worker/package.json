@@ -1,0 +1,8 @@
+{
+  "name": "@docbase/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "tsx watch src/main.ts", "start": "tsx src/main.ts", "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": { "@docbase/core": "workspace:*", "@docbase/db": "workspace:*", "bullmq": "^5.0.0", "playwright": "^1.66.1" }
+}

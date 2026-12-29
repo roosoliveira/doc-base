@@ -1,0 +1,10 @@
+import { inject } from 'vitest';
+import { config } from '../packages/db/src/env.ts';
+config();
+process.env.DATABASE_OWNER_URL = inject('DATABASE_OWNER_URL' as never);
+process.env.DATABASE_APP_URL = inject('DATABASE_APP_URL' as never);
+process.env.JOBS_INLINE = '1';
+process.env.MAIL_DISABLED = '1';
+process.env.EMBEDDINGS_PROVIDER = 'local';
+process.env.S3_BUCKET = 'docbase-test';
+delete process.env.ANTHROPIC_API_KEY;

@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - apps/*
+  - e2e
+onlyBuiltDependencies:
+  - sharp
+  - esbuild
+  - "@parcel/watcher"
+  - vue-demi

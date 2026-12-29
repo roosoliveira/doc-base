@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import './prose.css';
+@import './editor.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens no estilo shadcn-vue. A cor de destaque vem do Tema da Empresa
+ * (--accent-color, definido em runtime pelo store de sessão).
+ */
+:root {
+  --accent-color: #4f46e5;
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: var(--accent-color);
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f4f5f7;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #16a34a;
+  --warning: #d97706;
+  --border: #e5e7eb;
+  --input: #e2e8f0;
+  --ring: color-mix(in oklab, var(--accent-color) 60%, transparent);
+  --sidebar: #fafafa;
+  --primary-soft: color-mix(in oklab, var(--accent-color) 10%, transparent);
+}
+
+.dark {
+  --background: #0b0d12;
+  --foreground: #e5e7eb;
+  --card: #11141b;
+  --card-foreground: #e5e7eb;
+  --popover: #141821;
+  --popover-foreground: #e5e7eb;
+  --primary: color-mix(in oklab, var(--accent-color) 80%, white);
+  --primary-foreground: #0b0d12;
+  --secondary: #1b202b;
+  --secondary-foreground: #e5e7eb;
+  --muted: #161a23;
+  --muted-foreground: #94a3b8;
+  --accent: #1b202b;
+  --accent-foreground: #e5e7eb;
+  --destructive: #ef4444;
+  --border: #232937;
+  --input: #2a3140;
+  --sidebar: #0e1117;
+  --primary-soft: color-mix(in oklab, var(--accent-color) 18%, transparent);
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --animate-in: fade-in 150ms ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(2px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+
+@layer base {
+  * { border-color: var(--border); }
+  html { font-feature-settings: 'cv11', 'ss01', 'ss03'; -webkit-font-smoothing: antialiased; }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  ::selection { background: color-mix(in oklab, var(--accent-color) 25%, transparent); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  button, [role='button'] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@utility animate-in-fade {
+  animation: fade-in 160ms ease-out;
+}
+@utility animate-overlay {
+  animation: overlay-in 150ms ease-out;
+}
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}

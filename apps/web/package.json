@@ -1,0 +1,53 @@
+{
+  "name": "@docbase/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "i18n:check": "node --experimental-strip-types --no-warnings scripts/i18n-keys.mjs pt-BR && node --experimental-strip-types --no-warnings scripts/i18n-compile.mjs"
+  },
+  "dependencies": {
+    "@docbase/shared": "workspace:*",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@hocuspocus/provider": "^3.4.0",
+    "@tanstack/vue-query": "^5.90.0",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-bubble-menu": "^3.35.3",
+    "@tiptap/extension-collaboration": "^3.35.3",
+    "@tiptap/extension-collaboration-caret": "^3.35.3",
+    "@tiptap/extension-placeholder": "^3.35.3",
+    "@tiptap/extensions": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/suggestion": "^3.35.3",
+    "@tiptap/vue-3": "^3.35.3",
+    "@vueuse/core": "^13.0.0",
+    "better-auth": "^1.7.32",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-vue-next": "^0.540.0",
+    "pinia": "^3.0.3",
+    "reka-ui": "^2.5.0",
+    "tailwind-merge": "^3.3.1",
+    "vue": "^3.5.18",
+    "vue-i18n": "^11.1.11",
+    "vue-router": "^4.5.1",
+    "vue-sonner": "^2.0.8",
+    "y-prosemirror": "^1.3.7",
+    "y-protocols": "^1.0.6",
+    "yjs": "^13.6.27"
+  },
+  "devDependencies": {
+    "@tailwindcss/typography": "^0.5.16",
+    "@tailwindcss/vite": "^4.1.11",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "tailwindcss": "^4.1.11",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vue-tsc": "^3.0.5"
+  }
+}

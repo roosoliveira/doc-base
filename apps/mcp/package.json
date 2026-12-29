@@ -1,0 +1,12 @@
+{
+  "name": "@docbase/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "tsx watch src/main.ts", "start": "tsx src/main.ts", "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@docbase/core": "workspace:*", "@docbase/db": "workspace:*", "@docbase/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3", "express": "^5.1.0", "zod": "^3.25.76", "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": { "@types/express": "^5.0.0" }
+}

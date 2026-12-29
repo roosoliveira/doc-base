@@ -1,0 +1,33 @@
+{
+  "name": "@docbase/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --tsconfig tsconfig.json src/main.ts",
+    "start": "tsx --tsconfig tsconfig.json src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "seed": "tsx --tsconfig tsconfig.json src/seed.ts"
+  },
+  "dependencies": {
+    "@docbase/core": "workspace:*",
+    "@docbase/db": "workspace:*",
+    "@docbase/shared": "workspace:*",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "better-auth": "^1.7.32",
+    "cookie-parser": "^1.4.7",
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/cookie-parser": "^1.4.8",
+    "supertest": "^7.1.0",
+    "@types/supertest": "^6.0.3"
+  }
+}

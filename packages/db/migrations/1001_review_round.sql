@@ -1,0 +1,1 @@
+ALTER TABLE versions ADD COLUMN IF NOT EXISTS review_round integer NOT NULL DEFAULT 0;

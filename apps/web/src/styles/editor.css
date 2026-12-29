@@ -1,0 +1,60 @@
+/* Editor TipTap */
+.docbase-editor .ProseMirror { outline: none; min-height: 50vh; padding-bottom: 30vh; }
+.docbase-editor .ProseMirror p.is-empty::before,
+.docbase-editor .ProseMirror :where(h1, h2, h3, h4).is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+}
+.docbase-editor .ProseMirror-selectednode { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 0.5rem; }
+.docbase-editor .ProseMirror .ProseMirror-gapcursor::after { border-top-color: var(--foreground); }
+.docbase-editor .ProseMirror-dropcursor, .docbase-editor .prosemirror-dropcursor-block { background: var(--primary) !important; }
+.docbase-editor [data-readonly='true'] .ProseMirror { cursor: default; }
+
+/* imagens no editor */
+.docbase-editor .image-node { position: relative; display: block; margin: 1.2em 0; text-align: center; }
+.docbase-editor .image-node img { display: inline-block; }
+.docbase-editor .image-node--missing-alt img { outline: 3px solid var(--destructive); outline-offset: 3px; }
+.docbase-editor .image-node--uploading img { opacity: 0.5; filter: blur(1px); }
+
+/* cursores colaborativos (CollaborationCaret) */
+.collaboration-carets__caret {
+  border-left: 1px solid #0d0d0d;
+  border-right: 1px solid #0d0d0d;
+  margin-left: -1px;
+  margin-right: -1px;
+  pointer-events: none;
+  position: relative;
+  word-break: normal;
+}
+.collaboration-carets__label {
+  border-radius: 4px 4px 4px 0;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  left: -1px;
+  line-height: normal;
+  padding: 0.1rem 0.35rem;
+  position: absolute;
+  top: -1.4em;
+  user-select: none;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+}
+.collaboration-carets__selection { background: color-mix(in oklab, var(--accent-color) 18%, transparent); }
+
+/* tabelas editáveis */
+.docbase-editor .ProseMirror table .column-resize-handle { background: var(--primary); width: 3px; position: absolute; right: -2px; top: 0; bottom: 0; pointer-events: none; }
+.docbase-editor .ProseMirror.resize-cursor { cursor: col-resize; }
+
+/* diff */
+.diff-line { font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; padding: 0 0.75rem 0 2rem; position: relative; }
+.diff-line::before { position: absolute; left: 0.7rem; color: var(--muted-foreground); }
+.diff-line--added { background: color-mix(in oklab, #16a34a 13%, transparent); color: color-mix(in oklab, #15803d 70%, var(--foreground)); }
+.diff-line--added::before { content: '+'; color: #16a34a; }
+.diff-line--removed { background: color-mix(in oklab, #dc2626 12%, transparent); color: color-mix(in oklab, #b91c1c 70%, var(--foreground)); text-decoration: line-through; text-decoration-color: color-mix(in oklab, #dc2626 40%, transparent); }
+.diff-line--removed::before { content: '−'; color: #dc2626; }
+.diff-line--same { color: var(--muted-foreground); }

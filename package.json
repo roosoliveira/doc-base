@@ -1,0 +1,37 @@
+{
+  "name": "docbase",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "db:migrate": "pnpm --filter @docbase/db migrate",
+    "db:seed": "pnpm --filter @docbase/api seed",
+    "dev:api": "pnpm --filter @docbase/api dev",
+    "dev:mcp": "pnpm --filter @docbase/mcp dev",
+    "dev:worker": "pnpm --filter @docbase/worker dev",
+    "dev:collab": "pnpm --filter @docbase/collab dev",
+    "dev:web": "pnpm --filter @docbase/web dev",
+    "dev:public": "pnpm --filter @docbase/public dev",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:e2e": "pnpm --filter @docbase/e2e test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7",
+    "@testcontainers/postgresql": "^11.14.0",
+    "testcontainers": "^11.14.0",
+    "supertest": "^7.1.0",
+    "@types/supertest": "^6.0.3",
+    "ws": "^8.18.0",
+    "@hocuspocus/provider": "^3.4.4",
+    "yjs": "^13.6.33",
+    "sharp": "^0.34.0",
+    "jszip": "^3.10.1",
+    "drizzle-orm": "^0.45.4"
+  }
+}

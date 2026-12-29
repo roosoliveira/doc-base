@@ -1,0 +1,27 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      redis: { image: 'redis:7-alpine', ports: ['63799:6379'] }
+      s3:
+        image: rustfs/rustfs:latest
+        env: { RUSTFS_ACCESS_KEY: docbase, RUSTFS_SECRET_KEY: docbase-secret }
+        ports: ['9000:9000']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: cp .env.example .env
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      # Testes de integração com Postgres real (Testcontainers): isolamento, invisibilidade,
+      # autoaprovação, IA só vê publicado, MCP, OAuth — obrigatórios (D46)
+      - run: pnpm test
+      - run: pnpm --filter @docbase/web build
+      - run: pnpm --filter @docbase/public build
+      - run: npx playwright install --with-deps chromium
+      - run: docker compose up -d postgres mailpit && pnpm db:migrate && pnpm test:e2e

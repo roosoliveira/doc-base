@@ -1,0 +1,25 @@
+{
+  "name": "@docbase/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./editor": "./src/editor/extensions.ts",
+    "./markdown": "./src/editor/markdown.ts",
+    "./convert": "./src/editor/convert.ts"
+  },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
+    "@tiptap/html": "^3.35.3",
+    "happy-dom": "^20.8.9",
+    "marked": "^18.0.0",
+    "zod": "^3.25.76"
+  }
+}
