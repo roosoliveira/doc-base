@@ -41,10 +41,26 @@ export function appUrlFromEnv(): string | undefined {
   return u.toString();
 }
 
+/** Papel de uma URL sem o sufixo do projeto do pooler do Supabase (`docbase_app.<ref>` → `docbase_app`). */
+const roleOf = (url: string) => decodeURIComponent(new URL(url).username).split('.')[0];
+
+/**
+ * A conexão de conteúdo precisa ser um papel sem BYPASSRLS, diferente do dono. Com o usuário do dono
+ * (ex.: `postgres.<ref>` copiado do Supabase), o RLS é ignorado se a senha bater, ou toda
+ * transação de Empresa falha com "password authentication failed" se não bater.
+ */
+export function assertDistinctRoles(appUrl: string, ownerUrl: string) {
+  const app = roleOf(appUrl);
+  if (app === roleOf(ownerUrl)) {
+    throw new Error(`DATABASE_APP_URL usa o mesmo usuário da DATABASE_OWNER_URL ("${app}"). Use docbase_app (no pooler do Supabase: docbase_app.<ref>).`);
+  }
+}
+
 export function configureDb(opts: { appUrl?: string; ownerUrl?: string } = {}) {
   const appUrl = opts.appUrl ?? appUrlFromEnv();
   const ownerUrl = opts.ownerUrl ?? process.env.DATABASE_OWNER_URL;
   if (!appUrl || !ownerUrl) throw new Error('DATABASE_APP_URL e DATABASE_OWNER_URL são obrigatórias');
+  assertDistinctRoles(appUrl, ownerUrl);
   appPool = new pg.Pool({ connectionString: appUrl, max: 20 });
   ownerPool = new pg.Pool({ connectionString: ownerUrl, max: 10 });
   appDb = drizzle(appPool, { schema });

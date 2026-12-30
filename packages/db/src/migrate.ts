@@ -2,6 +2,7 @@ import pg from 'pg';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { assertDistinctRoles } from './index.js';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -26,6 +27,8 @@ export async function migrate(ownerUrl = process.env.DATABASE_OWNER_URL!) {
   // sem URL o pg cai em localhost:5432 e o erro (ECONNREFUSED) esconde a causa
   if (!ownerUrl) throw new Error('DATABASE_OWNER_URL não definida');
   assertPostgresUrl('DATABASE_OWNER_URL', ownerUrl);
+  // falha o deploy aqui, antes de a API subir respondendo 500 em toda rota de Empresa
+  if (process.env.DATABASE_APP_URL) assertDistinctRoles(process.env.DATABASE_APP_URL, ownerUrl);
   const client = new pg.Client({ connectionString: ownerUrl });
   await client.connect();
   try {
