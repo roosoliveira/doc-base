@@ -38,3 +38,25 @@ jobs:
       - name: Logs da stack
         if: failure()
         run: tail -n 80 /tmp/*.log
+
+  # Deploy no Render só depois dos testes, e só da main. Os serviços têm autoDeployTrigger "off"
+  # (render.yaml). Cada segredo é o Deploy Hook do serviço (painel do Render → Settings).
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: { group: deploy-render, cancel-in-progress: false }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { service: docbase-api, secret: RENDER_DEPLOY_HOOK_API }
+          - { service: docbase-web, secret: RENDER_DEPLOY_HOOK_WEB }
+          - { service: docbase-public, secret: RENDER_DEPLOY_HOOK_PUBLIC }
+    steps:
+      - name: Disparar o deploy de ${{ matrix.service }}
+        env:
+          HOOK: ${{ secrets[matrix.secret] }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::error::Falta o segredo ${{ matrix.secret }}"; exit 1; fi
+          curl -fsS -o /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"

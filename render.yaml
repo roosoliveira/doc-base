@@ -53,6 +53,7 @@ services:
     runtime: docker
     plan: free
     region: virginia
+    autoDeployTrigger: "off" # o deploy é disparado pelo CI, depois dos testes
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     # sem preDeployCommand no plano grátis: migra a cada start (idempotente)
@@ -107,6 +108,7 @@ services:
     runtime: docker
     plan: free
     region: virginia
+    autoDeployTrigger: "off" # o deploy é disparado pelo CI, depois dos testes
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -127,6 +129,7 @@ services:
     runtime: docker
     plan: free
     region: virginia
+    autoDeployTrigger: "off" # o deploy é disparado pelo CI, depois dos testes
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     envVars:
@@ -146,6 +149,7 @@ services:
     runtime: docker
     plan: free
     region: virginia
+    autoDeployTrigger: "off" # o deploy é disparado pelo CI, depois dos testes
     dockerfilePath: ./deploy/Dockerfile.public
     dockerContext: .
     envVars:
@@ -160,6 +164,7 @@ services:
     runtime: docker
     plan: free
     region: virginia
+    autoDeployTrigger: "off" # o deploy é disparado pelo CI, depois dos testes
     dockerfilePath: ./deploy/Dockerfile.web
     dockerContext: .
     envVars:
