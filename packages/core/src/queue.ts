@@ -1,6 +1,6 @@
 /**
  * Filas (BullMQ). Os handlers ficam em jobs.ts e são executados pelo app worker.
- * Com JOBS_INLINE=1 (testes / dev sem Redis) os handlers rodam no próprio processo.
+ * Com JOBS_INLINE=1 (testes, plano grátis do Render sem Redis) os handlers rodam no próprio processo.
  */
 import { Queue } from 'bullmq';
 import { AsyncLocalStorage } from 'node:async_hooks';

@@ -1,5 +1,5 @@
 /**
- * Handlers de jobs (executados pelo apps/worker via BullMQ, ou inline nos testes).
+ * Handlers de jobs (executados pelo apps/worker via BullMQ, ou inline com JOBS_INLINE=1).
  * Rodam fora da requisição: usam o pool de sistema filtrando por tenant, ou um
  * contexto de usuário (importação) para respeitar permissões.
  */
@@ -355,7 +355,7 @@ function pdfHtml(title: string, tenantName: string, number: number | null, body:
   <h1 class="title">${title}</h1>${body}</body></html>`;
 }
 
-export function registerAllInline() {
-  for (const [name, h] of Object.entries(handlers)) registerInlineHandler(name as JobName, h);
-}
+// Registro ao carregar o módulo: com JOBS_INLINE=1, todo processo que enfileira (api, mcp, collab)
+// precisa dos handlers, sem depender de uma chamada no main de cada app.
+for (const [name, h] of Object.entries(handlers)) registerInlineHandler(name as JobName, h);
 export { documents, isNull };
