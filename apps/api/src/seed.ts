@@ -117,7 +117,7 @@ await run(cb, async (c) => {
   const s = await spaces.createSpace(c, { name: 'Loja', slug: 'loja', description: 'Procedimentos das lojas físicas.' });
   const t = (await types.listDocumentTypes(c)).find((x) => x.key === 'procedure')!;
   const d = await documents.createDocument(c, { spaceId: s.id, typeId: t.id, title: 'Abertura de caixa', contentJson: markdownToJson('1. Conte o fundo de troco.\n2. Registre no sistema.') });
-  // fica em revisão: o próprio autor não pode aprovar (sem autoaprovação)
+  // fica em revisão (o Bruno, Owner da Beta, pode aprovar a própria alteração)
   await versions.submitForReview(c, d.id, undefined, 'Versão inicial');
 });
 await queue.drainInlineJobs();

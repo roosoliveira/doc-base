@@ -127,7 +127,7 @@ Plataforma
 2. **Invisibilidade**: sem permissão de leitura, o recurso não existe para o sujeito em nenhuma superfície (UI, API, busca, MCP, backlinks, contagens, analytics).
 3. **IA só vê publicado**: MCP e Índice usam exclusivamente Versões Publicadas de Documentos não arquivados e não excluídos.
 4. **Herança só restringe**: uma permissão em nível inferior nunca concede mais que o nível superior.
-5. **Sem autoaprovação**: o autor de um Rascunho não pode registrar Decisão sobre ele.
+5. **Sem autoaprovação**: o autor (ou editor) de um Rascunho não pode registrar Decisão sobre ele — exceto o Owner da Empresa, que pode aprovar a própria alteração (ex.: Empresa de um único membro).
 6. **Um Rascunho ativo** por Documento/idioma.
 7. **Versões imutáveis**: restaurar cria uma nova Versão; o histórico nunca é reescrito.
 8. **Token por Empresa**: todo token MCP e toda Chave de API pertencem a exatamente uma Empresa.

@@ -154,6 +154,16 @@ describe('ciclo de vida e aprovação', () => {
     expect(r.outcome).toBe('published');
   });
 
+  it('Owner da Empresa pode aprovar a própria alteração (exceção à autoaprovação)', async () => {
+    const co = await ctxFor(ownerA, A.id);
+    const d = await as(co, (c) => documents.createDocument(c, { spaceId: spaceA, typeId, title: 'Manual do owner', contentJson: markdownToJson('Conteúdo do owner') }));
+    await as(co, (c) => versions.submitForReview(c, d.id, undefined, 'Versão inicial'));
+    const st = await as(co, (c) => versions.reviewStatus(c, d.id));
+    expect(st.canDecide).toBe(true);
+    const r = await as(co, (c) => versions.decide(c, d.id, undefined, 'approve'));
+    expect(r.outcome).toBe('published');
+  });
+
   it('política por etapas: N aprovações por etapa e etapa restrita a grupo', async () => {
     const co = await ctxFor(ownerA, A.id);
     const g = await as(co, (c) => groups.createGroup(c, { name: 'Compliance' }));

@@ -1,7 +1,7 @@
 /**
  * Ciclo de vida: Rascunho único → Revisão (etapas) → Publicação → Histórico.
  * Invariantes: um Rascunho ativo por variante; versões publicadas imutáveis;
- * o autor/editores nunca decidem a própria Revisão; a IA só vê publicado.
+ * o autor/editores não decidem a própria Revisão (exceto o Owner da Empresa); a IA só vê publicado.
  */
 import { randomUUID } from 'node:crypto';
 import { documents, documentVariants, versions, decisions, users, groupMembers, docLinks, templates, type ApprovalStep, type DocMetadata } from '@docbase/db';
@@ -131,7 +131,9 @@ export async function eligibility(c: Ctx, v: typeof versions.$inferSelect, level
   if (c.emergency) return { eligible: false, reason: 'Acesso Emergencial é somente leitura' };
   const uid = c.subject.userId;
   if (v.state !== 'in_review' || !v.policySnapshot) return { eligible: false, reason: 'Não está em revisão' };
-  if (v.authorId === uid || v.submittedBy === uid || v.editorIds.includes(uid)) return { eligible: false, reason: 'Autores e editores não aprovam a própria alteração' };
+  // Sem autoaprovação, exceto para o Owner da Empresa (ex.: Empresa de um único membro)
+  const isOwnChange = v.authorId === uid || v.submittedBy === uid || v.editorIds.includes(uid);
+  if (isOwnChange && c.tenantRole !== 'owner') return { eligible: false, reason: 'Autores e editores não aprovam a própria alteração' };
   const step = v.policySnapshot[v.currentStep];
   if (!step) return { eligible: false, reason: 'Etapa inválida' };
   if (step.userIds.length || step.groupIds.length) {

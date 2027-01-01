@@ -46,7 +46,7 @@ O DocBase é uma wiki onde esse conhecimento é **escrito, governado, aprovado e
 - **D13** Editar um Documento publicado abre um Rascunho; a Versão Publicada segue no ar até a nova ser aprovada.
 - **D14** **IA e leitores veem só a Versão Publicada** (editores também veem o Rascunho).
 - **D15** Versões publicadas com numeração sequencial (v1, v2…). Nota de Alteração obrigatória na submissão. Diff visual e Restaurar Versão.
-- **D16** Política de Aprovação por Espaço, com sobrescrita por Coleção: Etapas sequenciais, N aprovações por Etapa. Padrão: 1 etapa / 1 aprovação. Sem autoaprovação.
+- **D16** Política de Aprovação por Espaço, com sobrescrita por Coleção: Etapas sequenciais, N aprovações por Etapa. Padrão: 1 etapa / 1 aprovação. Sem autoaprovação, exceto para o Owner da Empresa.
 - **D17** Revisão Periódica com Dono. Vencida, o Documento continua servido, com `review_overdue: true`, e aparece em Pendências.
 - **D18** Um único Rascunho ativo por Documento/idioma, com edição colaborativa em tempo real (Yjs + Hocuspocus). Sem branches.
 - **D19** Comentários inline e gerais em Rascunho/Revisão (threads, resolução, @menções). Leitores fazem Sugestões na Versão Publicada.
