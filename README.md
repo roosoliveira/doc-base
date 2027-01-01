@@ -41,7 +41,7 @@ URL única: `http://localhost:3100/mcp`.
 - **Usuário** (Claude Desktop, etc.): o cliente descobre o OAuth sozinho; no consentimento você escolhe a Empresa — um token vale para uma Empresa só.
 - **Conta de serviço** (bots): crie uma Chave de API em *Admin → Contas de serviço* e envie `Authorization: Bearer dbk_…`.
 
-Ferramentas: `list_spaces`, `search`, `get_document`, `list_documents`, `get_document_types`, `propose_change`, `propose_draft` (as duas últimas só com permissão de proposta — sempre geram rascunho em revisão). Resources `docbase://document/{id}`; prompts `aplicar_tom_de_voz` e `responder_com_procedimentos`.
+Ferramentas: `list_spaces`, `search`, `get_document`, `list_documents`, `get_document_types`, `propose_change`, `propose_draft`, `import_documents` (as três últimas só com permissão de proposta — sempre geram rascunho em revisão). `import_documents` recebe .md/.txt/.html em texto ou .docx/.pdf/.zip em base64 (até 10 arquivos e 10 MB por chamada), usa o conversor da importação (com imagens) e preenche o alt text que faltar. Resources `docbase://document/{id}`; prompts `aplicar_tom_de_voz` e `responder_com_procedimentos`.
 
 ## Testes
 

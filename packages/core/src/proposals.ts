@@ -16,6 +16,7 @@ import { createDocument, variantFor } from './documents.js';
 import { startDraft, submitForReview } from './versions.js';
 import { typeByKey } from './types.js';
 import { audit } from './audit.js';
+import { convertFile, attachImportedImages, fillMissingAltText } from './jobs.js';
 
 function elevated(c: TenantContext): TenantContext {
   return { ...c, tenantRole: 'admin', subject: { type: 'user', userId: '' } };
@@ -80,6 +81,54 @@ export async function proposeDraft(c: Ctx, input: { spaceId: string; collectionI
     await submitForReview(w, created.id, created.language, `[Proposta de IA] ${input.changeNote}`);
     await audit(w, 'ai.draft_proposed', 'document', created.id, { versionId: created.versionId });
     return { documentId: created.id, versionId: created.versionId, state: 'in_review' };
+  });
+}
+
+export const IMPORT_PROPOSAL_EXT = ['md', 'markdown', 'txt', 'html', 'htm', 'docx', 'pdf', 'zip'];
+
+/**
+ * Importação via MCP: converte os arquivos (mesmo pipeline da importação da UI, com imagens)
+ * e cada documento resultante vira um Rascunho "proposto por IA" enviado para Revisão.
+ * Tudo ou nada no banco; falhas de conversão de um arquivo viram avisos.
+ */
+export async function proposeImport(c: Ctx, input: { spaceId: string; collectionId?: string | null; typeKey: string; changeNote: string; language?: string; files: { filename: string; content: Buffer }[] }) {
+  for (const f of input.files) {
+    const ext = f.filename.toLowerCase().split('.').pop() ?? '';
+    if (!IMPORT_PROPOSAL_EXT.includes(ext)) throw invalid(`Formato não suportado (.${ext}) em ${f.filename}`);
+  }
+  return asWriter(c, async () => {
+    const r = await spaceRole(c, input.spaceId);
+    if (r < 1) throw notFound('Espaço');
+    if (c.subject.type === 'user' && r < 2) throw forbidden('Exige papel de editor');
+  }, async (w) => {
+    const type = await typeByKey(w, input.typeKey);
+    if (!type) throw invalid(`Tipo de documento desconhecido: ${input.typeKey}`);
+    const warnings: { file: string; error: string }[] = [];
+    const entries: Awaited<ReturnType<typeof convertFile>> = [];
+    for (const f of input.files) {
+      try { entries.push(...await convertFile(c.tenantId, f.filename, f.content, (file, error) => warnings.push({ file, error }))); }
+      catch (e) { warnings.push({ file: f.filename, error: (e as Error).message }); }
+    }
+    if (!entries.length) throw invalid('Nenhum documento pôde ser importado', { warnings });
+    const created: { documentId: string; versionId: string; title: string; source: string; state: 'in_review' }[] = [];
+    // a Revisão exige alt text em todas as imagens
+    for (const e of entries) e.content = await fillMissingAltText(c.tenantId, e.content, e.title);
+    for (const e of entries) {
+      const doc = await createDocument(w, {
+        spaceId: input.spaceId, collectionId: input.collectionId ?? null, typeId: type.id, title: e.title, language: input.language,
+        contentJson: e.content, aiProposed: true,
+        proposedByServiceAccountId: c.subject.type === 'service_account' ? c.subject.serviceAccountId : null,
+      });
+      if (c.subject.type === 'service_account') {
+        await w.tx.update(versions).set({ authorId: null, editorIds: [] }).where(eq(versions.id, doc.versionId));
+        await w.tx.update(documents).set({ createdBy: null, ownerId: null }).where(eq(documents.id, doc.id));
+      }
+      await attachImportedImages(w.tx, c.tenantId, doc.id, e.content);
+      await submitForReview(w, doc.id, doc.language, `[Proposta de IA] Importado de ${e.name}: ${input.changeNote}`);
+      await audit(w, 'ai.import_proposed', 'document', doc.id, { versionId: doc.versionId, source: e.name });
+      created.push({ documentId: doc.id, versionId: doc.versionId, title: e.title, source: e.name, state: 'in_review' });
+    }
+    return { created, warnings };
   });
 }
 export { documentVariants };

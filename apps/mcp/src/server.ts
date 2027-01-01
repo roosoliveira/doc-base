@@ -13,6 +13,9 @@ import { documentViews } from '@docbase/db';
 
 type McpCtx = TenantContext & { canPropose: boolean };
 
+const MAX_IMPORT_FILES = 10;
+const MAX_IMPORT_MB = 10;
+
 const mcpUrl = () => process.env.MCP_PUBLIC_URL ?? process.env.MCP_URL ?? 'http://localhost:3100';
 const apiUrl = () => process.env.API_PUBLIC_URL ?? process.env.API_URL ?? 'http://localhost:3000';
 const appUrl = () => process.env.APP_URL ?? 'http://localhost:5173';
@@ -169,6 +172,31 @@ export function buildServer(mc: McpCtx) {
       const r = await run(mc, (c) => proposals.proposeDraft(c, { spaceId: a.space_id, typeKey: a.type, title: a.title, markdown: a.markdown, changeNote: a.change_note, collectionId: a.collection_id, language: a.language }));
       return text(`Novo documento proposto e enviado para aprovação (document_id: ${r.documentId}).`, r);
     }));
+    server.registerTool('import_documents', {
+      title: 'Importar arquivos',
+      description: `Importa arquivos (${proposals.IMPORT_PROPOSAL_EXT.map((e) => '.' + e).join(', ')}) com o mesmo conversor da importação do DocBase, incluindo as imagens. Um .zip (exportação do Notion/Confluence ou pasta do Google Drive) pode gerar vários documentos. NÃO publica: cada documento vira um rascunho "proposto por IA" enviado para aprovação humana. Envie texto (Markdown/HTML) em \`text\` e binários (.docx, .pdf, .zip) em \`content_base64\`. Até ${MAX_IMPORT_FILES} arquivos e ${MAX_IMPORT_MB} MB no total por chamada.`,
+      inputSchema: {
+        space_id: z.string(), type: z.string().describe('chave do tipo (get_document_types)'),
+        files: z.array(z.object({
+          filename: z.string().min(1).describe('nome com extensão, ex.: politica-de-trocas.docx'),
+          text: z.string().optional().describe('conteúdo de .md, .txt ou .html'),
+          content_base64: z.string().optional().describe('conteúdo binário em base64 (.docx, .pdf, .zip)'),
+        })).min(1).max(MAX_IMPORT_FILES),
+        change_note: z.string().min(3).describe('Motivo da importação'),
+        collection_id: z.string().optional(), language: z.string().optional(),
+      },
+    }, async (a) => safe(async () => {
+      const files = a.files.map((f) => {
+        if ((f.text === undefined) === (f.content_base64 === undefined)) throw new DomainError('invalid', `${f.filename}: envie exatamente um entre text e content_base64`);
+        return { filename: f.filename, content: f.text !== undefined ? Buffer.from(f.text, 'utf8') : Buffer.from(f.content_base64!, 'base64') };
+      });
+      const total = files.reduce((n, f) => n + f.content.length, 0);
+      if (total > MAX_IMPORT_MB * 1024 * 1024) throw new DomainError('invalid', `Arquivos somam ${(total / 1024 / 1024).toFixed(1)} MB; o limite por chamada é ${MAX_IMPORT_MB} MB`);
+      const r = await run(mc, (c) => proposals.proposeImport(c, { spaceId: a.space_id, typeKey: a.type, collectionId: a.collection_id, language: a.language, changeNote: a.change_note, files }));
+      const lines = r.created.map((d) => `- ${d.title} (document_id: ${d.documentId}, de ${d.source})`);
+      const warn = r.warnings.length ? `\n\nAvisos:\n${r.warnings.map((w) => `- ${w.file}: ${w.error}`).join('\n')}` : '';
+      return text(`${r.created.length} documento(s) importado(s) como proposta e enviado(s) para aprovação. Nada foi publicado.\n${lines.join('\n')}${warn}`, r);
+    }));
   }
 
   // Resources: documentos publicados endereçáveis por URI
@@ -207,7 +235,8 @@ export function buildServer(mc: McpCtx) {
 export function createMcpApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '4mb' }));
+  // base64 infla ~33%: cabe a importação de até MAX_IMPORT_MB por chamada
+  app.use(express.json({ limit: '16mb' }));
   app.get('/health', (_req, res) => { res.json({ ok: true, service: 'docbase-mcp' }); });
   const prm = (_req: Request, res: Response) => {
     res.json({ resource: `${mcpUrl()}/mcp`, authorization_servers: [apiUrl()], scopes_supported: ['docs:read', 'docs:propose'], bearer_methods_supported: ['header'], resource_name: 'DocBase' });

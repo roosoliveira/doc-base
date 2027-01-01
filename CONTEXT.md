@@ -79,7 +79,7 @@ Este arquivo é a fonte da verdade da **linguagem** do projeto. Código, telas, 
 | **Busca Híbrida** | Combina full-text e similaridade vetorial via Reciprocal Rank Fusion, filtrável por qualquer Metadado e sempre restrita ao que o sujeito pode ver. |
 | **Servidor MCP** | Endpoint único (Streamable HTTP). A Empresa vem do token. Expõe tools, resources e prompts. |
 | **Token MCP** | Token OAuth de um Usuário, **válido para uma única Empresa** (escolhida na tela de consentimento). |
-| **Proposta de IA** | Rascunho criado via MCP (`propose_draft`/`propose_change`), marcado como "proposto por IA". Sempre passa por aprovação humana. |
+| **Proposta de IA** | Rascunho criado via MCP (`propose_draft`/`propose_change`/`import_documents`), marcado como "proposto por IA". Sempre passa por aprovação humana. |
 | **Busca sem Resultado** | Consulta (humana ou MCP) que não retornou nada relevante. Indicador de lacuna na documentação. |
 
 ### Operação

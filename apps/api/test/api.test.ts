@@ -167,6 +167,7 @@ describe('OAuth 2.1 + MCP (um token por Empresa)', () => {
     const names = tools.body.result.tools.map((t: any) => t.name);
     expect(names).toContain('search');
     expect(names).not.toContain('propose_change'); // escopo só docs:read
+    expect(names).not.toContain('import_documents');
     const s = await mcpCall(tok.body.access_token, 'tools/call', { name: 'search', arguments: { query: 'troca de produto' } });
     expect(s.body.result.structuredContent.hits[0].document_id).toBe(ids.doc);
     const g = await mcpCall(tok.body.access_token, 'tools/call', { name: 'get_document', arguments: { document_id: ids.doc } });
@@ -209,6 +210,48 @@ describe('OAuth 2.1 + MCP (um token por Empresa)', () => {
     const rot = await agents.ana.post(`/api/t/acme/api-keys/${k.body.id}/rotate`);
     expect((await mcpCall(key, 'tools/list')).status).toBe(401);
     expect((await mcpCall(rot.body.key, 'tools/list')).status).toBe(200);
+  });
+
+  it('import_documents: arquivos viram propostas em revisão, com imagens', async () => {
+    const sa = await agents.ana.post('/api/t/acme/service-accounts').send({ name: 'Importador' });
+    const k = await agents.ana.post(`/api/t/acme/service-accounts/${sa.body.id}/keys`).send({ name: 'k', capability: 'read_propose', spaceIds: [ids.space] });
+    const png = (await sharp({ create: { width: 30, height: 20, channels: 3, background: 'green' } }).png().toBuffer()).toString('base64');
+    const html = `<html><head><title>Manual do caixa</title></head><body><p>Abra o caixa às 8h.</p><img src="data:image/png;base64,${png}"></body></html>`;
+    const r = await mcpCall(k.body.key, 'tools/call', { name: 'import_documents', arguments: {
+      space_id: ids.space, type: 'procedure', change_note: 'Migração dos manuais antigos',
+      files: [
+        { filename: 'fechamento.md', text: '# Fechamento do caixa\n\nConferir o troco.' },
+        { filename: 'manual.html', content_base64: Buffer.from(html).toString('base64') },
+        { filename: 'planilha.xlsx', text: 'x' },
+      ],
+    } });
+    expect(r.body.result.isError, JSON.stringify(r.body)).toBe(true); // formato fora da lista barra a chamada inteira
+    const ok = await mcpCall(k.body.key, 'tools/call', { name: 'import_documents', arguments: {
+      space_id: ids.space, type: 'procedure', change_note: 'Migração dos manuais antigos',
+      files: [
+        { filename: 'fechamento.md', text: '# Fechamento do caixa\n\nConferir o troco.' },
+        { filename: 'manual.html', content_base64: Buffer.from(html).toString('base64') },
+      ],
+    } });
+    expect(ok.body.result.isError, JSON.stringify(ok.body)).toBeFalsy();
+    const { created, warnings } = ok.body.result.structuredContent;
+    expect(warnings).toEqual([]);
+    expect(created.map((d: any) => d.title)).toEqual(['Fechamento do caixa', 'Manual do caixa']);
+    for (const d of created) {
+      const rev = await agents.ana.get(`/api/t/acme/documents/${d.documentId}/review`);
+      expect(rev.body).toMatchObject({ state: 'in_review', aiProposed: true });
+    }
+    const imgs = (await systemDb().execute(sql`select alt_text from images where document_id = ${created[1].documentId}`)).rows as any[];
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0].alt_text).toBeTruthy(); // a Revisão exige alt text
+    // nada publicado: a IA não enxerga os importados
+    const listed = await mcpCall(k.body.key, 'tools/call', { name: 'list_documents', arguments: { space_id: ids.space } });
+    expect(listed.body.result.structuredContent.documents.map((d: any) => d.document_id)).not.toContain(created[0].documentId);
+    // chave só de leitura não tem a tool
+    const ro = await agents.ana.post(`/api/t/acme/service-accounts/${sa.body.id}/keys`).send({ name: 'ro', capability: 'read', spaceIds: [ids.space] });
+    const names = (await mcpCall(ro.body.key, 'tools/list')).body.result.tools.map((t: any) => t.name);
+    expect(names).not.toContain('import_documents');
+    await drain();
   });
 });
 

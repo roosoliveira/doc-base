@@ -80,10 +80,7 @@ export const handlers: Record<JobName, (d: any) => Promise<unknown>> = {
       for (const e of entries) {
         try {
           const r = await run(ctx, (c) => createDocument(c, { spaceId: d.spaceId, collectionId: d.collectionId ?? null, typeId: d.typeId, title: e.title, contentJson: e.content }));
-          // imagens importadas passam a pertencer ao documento
-          const ids = collectImageIds(e.content);
-          if (ids.length) await systemDb().execute(sql`update images set document_id = ${r.id} where tenant_id = ${d.tenantId} and id = any(${`{${ids.join(',')}}`}::uuid[])`);
-          for (const imageId of imagesWithoutAlt(e.content)) await enqueue('alt_text', { tenantId: d.tenantId, imageId });
+          await attachImportedImages(systemDb(), d.tenantId, r.id, e.content);
           created.push({ documentId: r.id, slug: r.slug, title: e.title, source: e.name });
         } catch (err) { errors.push({ file: e.name, error: (err as Error).message }); }
       }
@@ -198,6 +195,37 @@ export const handlers: Record<JobName, (d: any) => Promise<unknown>> = {
   },
 };
 
+/** Imagens importadas passam a pertencer ao documento; as sem texto alternativo ganham sugestão da IA */
+export async function attachImportedImages(db: { execute: ReturnType<typeof systemDb>['execute'] }, tenantId: string, documentId: string, content: PMNode) {
+  const ids = collectImageIds(content);
+  if (ids.length) await db.execute(sql`update images set document_id = ${documentId} where tenant_id = ${tenantId} and id = any(${`{${ids.join(',')}}`}::uuid[])`);
+  for (const imageId of imagesWithoutAlt(content)) await enqueue('alt_text', { tenantId, imageId });
+}
+
+/**
+ * Preenche o alt text das imagens importadas que não têm (sugestão da IA, com fallback pelo nome).
+ * Usado quando o documento vai direto para Revisão, que exige alt text em todas as imagens.
+ */
+export async function fillMissingAltText(tenantId: string, content: PMNode, documentTitle: string): Promise<PMNode> {
+  const missing = [...new Set(imagesWithoutAlt(content))];
+  if (!missing.length) return content;
+  const db = systemDb();
+  const alts = new Map<string, string>();
+  await Promise.all(missing.map(async (id) => {
+    const [img] = await db.select().from(images).where(and(eq(images.id, id), eq(images.tenantId, tenantId)));
+    if (!img) return;
+    const alt = await suggestAltText(await getObject(img.storageKey), img.mime, { documentTitle, filename: img.altSuggested ?? undefined });
+    await db.update(images).set({ altText: alt, altSuggested: alt }).where(eq(images.id, id));
+    alts.set(id, alt);
+  }));
+  const walk = (n: PMNode): PMNode => ({
+    ...n,
+    ...(n.type === 'image' && n.attrs?.imageId && !n.attrs.alt?.trim() && alts.has(n.attrs.imageId) ? { attrs: { ...n.attrs, alt: alts.get(n.attrs.imageId) } } : {}),
+    ...(n.content ? { content: n.content.map(walk) } : {}),
+  });
+  return walk(content);
+}
+
 function collectImageIds(doc: PMNode): string[] {
   const out: string[] = [];
   const walk = (n: PMNode) => { if (n.type === 'image' && n.attrs?.imageId) out.push(n.attrs.imageId); n.content?.forEach(walk); };
@@ -235,7 +263,7 @@ function splitTitle(json: PMNode, fallback: string): { title: string; content: P
 type FileWarn = (file: string, error: string) => void;
 
 /** Converte um arquivo enviado em um ou mais documentos */
-async function convertFile(tenantId: string, filename: string, buf: Buffer, warn: FileWarn): Promise<{ name: string; content: PMNode; title: string }[]> {
+export async function convertFile(tenantId: string, filename: string, buf: Buffer, warn: FileWarn): Promise<{ name: string; content: PMNode; title: string }[]> {
   const ext = filename.toLowerCase().split('.').pop();
   const save: SaveImage = (b, suggested) => saveImportedImage(tenantId, b, '', suggested);
   if (ext === 'md' || ext === 'markdown' || ext === 'txt') {
