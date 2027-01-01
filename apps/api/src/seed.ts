@@ -10,9 +10,8 @@ const { eq, inArray } = await import('drizzle-orm');
 const { markdownToJson } = await import('@docbase/shared/convert');
 const core = await import('@docbase/core');
 const { auth } = await import('./auth.js');
-const { tenants, spaces, access, types, documents, versions, templates, serviceAccounts, groups, jobs, queue, run, storage } = core;
+const { tenants, spaces, access, types, documents, versions, templates, serviceAccounts, groups, queue, run, storage } = core;
 
-jobs.registerAllInline();
 await storage.ensureBucket().catch(() => {});
 const db = systemDb();
 const PASSWORD = 'docbase123';

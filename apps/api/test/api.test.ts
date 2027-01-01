@@ -33,7 +33,6 @@ const mcpCall = (token: string, method: string, params: any = {}) =>
   request(mcp).post('/mcp').set('authorization', `Bearer ${token}`).set('accept', 'application/json, text/event-stream').send({ jsonrpc: '2.0', id: 1, method, params });
 
 beforeAll(async () => {
-  jobs.registerAllInline();
   jobs.setPdfRenderer(async (html) => Buffer.from(`%PDF-fake ${html.length}`));
   await storage.ensureBucket();
   app = await createApp();

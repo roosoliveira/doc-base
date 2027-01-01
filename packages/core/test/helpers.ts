@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { systemDb, users, memberships, sql } from '@docbase/db';
-import { tenants as T, run, type TenantContext, jobs, queue, storage } from '../src/index.js';
+import { tenants as T, run, type TenantContext, queue, storage } from '../src/index.js';
 import { resolveUserContext } from '../src/tenants.js';
 
 let registered = false;
 export async function bootstrap() {
-  if (!registered) { jobs.registerAllInline(); registered = true; await storage.ensureBucket(); }
+  if (!registered) { registered = true; await storage.ensureBucket(); }
 }
 
 export async function createUser(name: string, opts: { superAdmin?: boolean } = {}) {
