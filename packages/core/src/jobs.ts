@@ -15,10 +15,11 @@ import { indexDocument, unindexDocument } from './indexing.js';
 import { suggestAltText, translateMarkdown } from './ai.js';
 import { getObject, putObject, deletePrefix, deleteObject, tenantKey } from './storage.js';
 import { processImage } from './images.js';
-import { registerInlineHandler, type JobName } from './queue.js';
+import { enqueue, registerInlineHandler, type JobName } from './queue.js';
 import { run } from './context.js';
-import { resolveUserContext } from './tenants.js';
+import { resolveUserContext, checkStorageQuota } from './tenants.js';
 import { createDocument } from './documents.js';
+import { convertDocx, convertPdf, type SaveImage } from './importConvert.js';
 import { auditSystem } from './audit.js';
 
 // ───────── renderizador de PDF plugável (o worker registra o Chromium) ─────────
@@ -72,7 +73,7 @@ export const handlers: Record<JobName, (d: any) => Promise<unknown>> = {
       for (const f of d.files) {
         try {
           const buf = await getObject(f.key);
-          for (const e of await convertFile(d.tenantId, f.filename, buf)) entries.push(e);
+          entries.push(...await convertFile(d.tenantId, f.filename, buf, (file, error) => errors.push({ file, error })));
         } catch (e) { errors.push({ file: f.filename, error: (e as Error).message }); }
         await deleteObject(f.key).catch(() => {});
       }
@@ -82,6 +83,7 @@ export const handlers: Record<JobName, (d: any) => Promise<unknown>> = {
           // imagens importadas passam a pertencer ao documento
           const ids = collectImageIds(e.content);
           if (ids.length) await systemDb().execute(sql`update images set document_id = ${r.id} where tenant_id = ${d.tenantId} and id = any(${`{${ids.join(',')}}`}::uuid[])`);
+          for (const imageId of imagesWithoutAlt(e.content)) await enqueue('alt_text', { tenantId: d.tenantId, imageId });
           created.push({ documentId: r.id, slug: r.slug, title: e.title, source: e.name });
         } catch (err) { errors.push({ file: e.name, error: (err as Error).message }); }
       }
@@ -203,8 +205,23 @@ function collectImageIds(doc: PMNode): string[] {
   return out;
 }
 
+function imagesWithoutAlt(doc: PMNode): string[] {
+  const out: string[] = [];
+  const walk = (n: PMNode) => { if (n.type === 'image' && n.attrs?.imageId && !n.attrs.alt?.trim()) out.push(n.attrs.imageId); n.content?.forEach(walk); };
+  walk(doc);
+  return out;
+}
+
 const NOTION_HASH = /\s+[0-9a-f]{32}$/i;
-const titleFrom = (filename: string) => filename.replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '').replace(NOTION_HASH, '').replace(/[-_]+/g, ' ').trim() || 'Documento importado';
+/** Hífens só viram espaço em nomes-slug ("tom-de-voz"); em "AT001 - Atender" são parte do título */
+function titleFrom(filename: string) {
+  const base = filename.replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '').replace(NOTION_HASH, '').replace(/_+/g, ' ').trim();
+  return (/\s/.test(base) ? base : base.replace(/-+/g, ' ')).replace(/\s+/g, ' ').trim() || 'Documento importado';
+}
+
+function htmlTitle(html: string) {
+  return html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1].replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim() || undefined;
+}
 
 function splitTitle(json: PMNode, fallback: string): { title: string; content: PMNode } {
   const first = json.content?.[0];
@@ -215,45 +232,55 @@ function splitTitle(json: PMNode, fallback: string): { title: string; content: P
   return { title: fallback, content: json };
 }
 
+type FileWarn = (file: string, error: string) => void;
+
 /** Converte um arquivo enviado em um ou mais documentos */
-async function convertFile(tenantId: string, filename: string, buf: Buffer): Promise<{ name: string; content: PMNode; title: string }[]> {
+async function convertFile(tenantId: string, filename: string, buf: Buffer, warn: FileWarn): Promise<{ name: string; content: PMNode; title: string }[]> {
   const ext = filename.toLowerCase().split('.').pop();
+  const save: SaveImage = (b, suggested) => saveImportedImage(tenantId, b, '', suggested);
   if (ext === 'md' || ext === 'markdown' || ext === 'txt') {
     const { title, content } = splitTitle(markdownToJson(buf.toString('utf8')), titleFrom(filename));
     return [{ name: filename, title, content }];
   }
   if (ext === 'html' || ext === 'htm') {
-    const { title, content } = splitTitle(htmlToJson(stripHtmlShell(buf.toString('utf8'))), titleFrom(filename));
+    const html = buf.toString('utf8');
+    const body = await inlineDataImages(tenantId, stripHtmlShell(html), (e) => warn(filename, e));
+    const { title, content } = splitTitle(htmlToJson(body), htmlTitle(html) ?? titleFrom(filename));
     return [{ name: filename, title, content }];
   }
   if (ext === 'docx') {
-    const mammoth = await import('mammoth');
-    const { value } = await mammoth.convertToHtml({ buffer: buf });
-    const { title, content } = splitTitle(htmlToJson(value), titleFrom(filename));
-    return [{ name: filename, title, content }];
+    return [{ name: filename, ...await convertDocx(buf, titleFrom(filename), save, (e) => warn(filename, e)) }];
   }
   if (ext === 'pdf') {
-    const { PDFParse } = await import('pdf-parse');
-    const parser = new PDFParse({ data: new Uint8Array(buf) });
-    const { text } = await parser.getText();
-    await parser.destroy();
-    const paras = text.split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
-    const content: PMNode = { type: 'doc', content: paras.length ? paras.map((p) => ({ type: 'paragraph', content: [{ type: 'text', text: p }] })) : [{ type: 'paragraph' }] };
-    return [{ name: filename, title: titleFrom(filename), content }];
+    return [{ name: filename, ...await convertPdf(buf, titleFrom(filename), save, (e) => warn(filename, e)) }];
   }
   if (ext === 'zip') {
     const zip = await JSZip.loadAsync(buf);
     const out: { name: string; content: PMNode; title: string }[] = [];
+    const used = new Set<string>();
     const files = Object.values(zip.files).filter((f) => !f.dir && !f.name.startsWith('__MACOSX'));
     for (const f of files) {
-      const fext = f.name.toLowerCase().split('.').pop();
-      if (!['md', 'markdown', 'html', 'htm'].includes(fext!)) continue;
-      let text = await f.async('string');
+      const fext = f.name.toLowerCase().split('.').pop() ?? '';
+      // pasta baixada do Google Drive: Google Docs vêm como .docx
+      if (fext === 'docx' || fext === 'pdf') {
+        try { out.push(...await convertFile(tenantId, f.name, await f.async('nodebuffer'), warn)); }
+        catch (e) { warn(f.name, (e as Error).message); }
+        continue;
+      }
+      if (!['md', 'markdown', 'html', 'htm'].includes(fext)) continue;
+      const raw = await f.async('string');
+      let text = raw;
       const dir = f.name.includes('/') ? f.name.slice(0, f.name.lastIndexOf('/') + 1) : '';
-      text = await inlineZipImages(tenantId, zip, dir, text, fext === 'md' || fext === 'markdown');
+      text = await inlineZipImages(tenantId, zip, dir, text, fext === 'md' || fext === 'markdown', (error) => warn(f.name, error), used);
+      if (fext.startsWith('htm')) text = await inlineDataImages(tenantId, text, (error) => warn(f.name, error));
       const json = fext === 'md' || fext === 'markdown' ? markdownToJson(text) : htmlToJson(stripHtmlShell(text));
-      const { title, content } = splitTitle(json, titleFrom(f.name));
+      const { title, content } = splitTitle(json, (fext.startsWith('htm') && htmlTitle(raw)) || titleFrom(f.name));
       out.push({ name: f.name, title, content });
+    }
+    // nada some em silêncio: planilhas, imagens soltas, zips internos…
+    for (const f of files) {
+      const base = f.name.split('/').pop()!;
+      if (!/\.(docx|pdf|md|markdown|html?|css|js)$/i.test(base) && !used.has(f.name) && !base.startsWith('.')) warn(f.name, 'Ignorado: formato não importado de dentro do .zip');
     }
     return out;
   }
@@ -265,8 +292,36 @@ function stripHtmlShell(html: string) {
   return (body ? body[1] : html).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
 }
 
+/** Grava uma imagem importada (validação, webp, quota); passa a pertencer ao documento quando ele é criado */
+async function saveImportedImage(tenantId: string, buf: Buffer, alt: string, suggested: string) {
+  const out = await processImage(buf);
+  await checkStorageQuota(tenantId, out.buffer.length);
+  const id = randomUUID();
+  const key = tenantKey(tenantId, 'images', `${id}.${out.ext}`);
+  await putObject(key, out.buffer, out.mime);
+  await systemDb().insert(images).values({ id, tenantId, storageKey: key, originalMime: out.mime, mime: out.mime, sizeBytes: out.buffer.length, width: out.width, height: out.height, status: 'ready', altText: alt || null, altSuggested: alt || suggested });
+  return id;
+}
+
+/** Imagens embutidas no HTML (data:image/…;base64) viram Imagens do DocBase */
+async function inlineDataImages(tenantId: string, html: string, warn: (error: string) => void) {
+  const parts: string[] = [];
+  const saved = new Map<string, string>();
+  let last = 0;
+  for (const m of html.matchAll(/(<img\b[^>]*?\ssrc=)(["'])data:image\/[\w.+-]+;base64,([^"']+)\2/gi)) {
+    const label = `imagem ${saved.size + 1}`;
+    if (!saved.has(m[3])) {
+      try { saved.set(m[3], `docbase://image/${await saveImportedImage(tenantId, Buffer.from(m[3], 'base64'), '', label)}`); }
+      catch (e) { warn(`${label} não importada: ${(e as Error).message}`); saved.set(m[3], ''); }
+    }
+    parts.push(html.slice(last, m.index), `${m[1]}"${saved.get(m[3])}"`);
+    last = m.index + m[0].length;
+  }
+  return parts.join('') + html.slice(last);
+}
+
 /** Imagens referenciadas dentro do zip viram Imagens do DocBase */
-async function inlineZipImages(tenantId: string, zip: JSZip, dir: string, text: string, markdown: boolean) {
+async function inlineZipImages(tenantId: string, zip: JSZip, dir: string, text: string, markdown: boolean, warn: (error: string) => void, used: Set<string>) {
   const re = markdown ? /!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g : /<img([^>]*?)src="([^"]+)"([^>]*)>/g;
   const matches = [...text.matchAll(re)];
   for (const m of matches) {
@@ -274,15 +329,12 @@ async function inlineZipImages(tenantId: string, zip: JSZip, dir: string, text: 
     if (/^(https?:|data:|docbase:)/.test(ref)) continue;
     const file = zip.file(dir + ref) ?? zip.file(ref);
     if (!file) continue;
+    used.add(file.name);
     try {
-      const out = await processImage(await file.async('nodebuffer'));
-      const id = randomUUID();
-      const key = tenantKey(tenantId, 'images', `${id}.${out.ext}`);
-      await putObject(key, out.buffer, out.mime);
       const alt = markdown ? m[1] : (m[0].match(/alt="([^"]*)"/)?.[1] ?? '');
-      await systemDb().insert(images).values({ id, tenantId, storageKey: key, originalMime: out.mime, mime: out.mime, sizeBytes: out.buffer.length, width: out.width, height: out.height, status: 'ready', altText: alt || null, altSuggested: alt || titleFrom(ref) });
+      const id = await saveImportedImage(tenantId, await file.async('nodebuffer'), alt, titleFrom(ref));
       text = text.replace(m[0], markdown ? `![${alt}](docbase://image/${id})` : `<img alt="${alt}" src="docbase://image/${id}">`);
-    } catch { /* imagem inválida: ignora */ }
+    } catch (e) { warn(`imagem ${ref} não importada: ${(e as Error).message}`); }
   }
   return text;
 }

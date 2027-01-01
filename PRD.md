@@ -58,7 +58,7 @@ O DocBase é uma wiki onde esse conhecimento é **escrito, governado, aprovado e
 - **D23** Imagens: upload por colar/arrastar/botão, via URL pré-assinada, para armazenamento S3-compatível. Privadas, servidas por URL assinada de curta duração. Formatos png/jpg/webp/gif (**sem SVG**), até 10 MB, conversão para webp. **Alt text obrigatório, sugerido por IA de visão.** O alt text é indexado.
 - **D24** Links entre Documentos (`@`/`[[`) e Backlinks; alvo restrito aparece como "documento restrito".
 - **D25** Traduções vinculadas, cada uma com Versões e aprovação próprias. Idioma padrão por Documento. Rascunho de tradução assistido por IA.
-- **D26** Importação: Markdown, .docx, PDF (texto), exportações Notion/Confluence (zip md/html). Tudo entra como Rascunho. Exportação: Documento em PDF/Markdown; Empresa inteira em zip (Markdown + imagens + metadados JSON).
+- **D26** Importação: Markdown, .docx, PDF (texto e imagens), exportações Notion/Confluence (zip md/html). Tudo entra como Rascunho. Exportação: Documento em PDF/Markdown; Empresa inteira em zip (Markdown + imagens + metadados JSON).
 
 ### 3.6 IA, busca e MCP
 - **D27** Trechos cortados por heading (com caminho de títulos). Busca Híbrida: full-text Postgres (`portuguese`, configurável por idioma) + pgvector, combinados por RRF. Filtros por qualquer Metadado. Reindexação a cada publicação.

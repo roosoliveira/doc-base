@@ -142,7 +142,7 @@ async function getLink(j: JobRow) {
 
     <div class="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <Card :title="t('admin.io.importTitle')" :description="t('admin.io.importDesc')">
-        <div class="grid gap-4 px-5 pb-5 pt-4">
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-4 px-5 pb-5 pt-4">
           <button
             type="button"
             class="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-8 text-center transition hover:border-primary/50 hover:bg-primary-soft/40"
@@ -196,7 +196,7 @@ async function getLink(j: JobRow) {
                   <CheckCircle2 class="size-3.5 shrink-0 text-emerald-600" />
                   <RouterLink v-if="c.slug" :to="nav.doc(c.slug)" class="min-w-0 flex-1 truncate hover:text-primary hover:underline">{{ c.title }}</RouterLink>
                   <span v-else class="min-w-0 flex-1 truncate">{{ c.title }}</span>
-                  <span class="truncate text-xs text-muted-foreground">{{ c.source }}</span>
+                  <span class="max-w-[30%] shrink-0 truncate text-xs text-muted-foreground" :title="c.source">{{ c.source }}</span>
                   <Button v-if="c.slug" size="xs" variant="ghost" as-child><RouterLink :to="nav.doc(c.slug)"><ExternalLink />{{ t('admin.io.open') }}</RouterLink></Button>
                   <Button v-else size="xs" variant="ghost" @click="openDoc(c.documentId)"><ExternalLink />{{ t('admin.io.open') }}</Button>
                 </li>

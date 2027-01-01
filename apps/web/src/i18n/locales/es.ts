@@ -1135,7 +1135,7 @@ export default {
       importTitle: 'Importar documentos',
       importDesc: 'Cada archivo se convierte en un borrador en el espacio elegido.',
       drop: 'Arrastra archivos aquí o haz clic para elegir',
-      formats: 'Markdown, TXT, HTML, Word (.docx), PDF o .zip exportado de Notion/Confluence. Hasta 50 archivos.',
+      formats: 'Markdown, TXT, HTML, Word (.docx), PDF o .zip (carpeta de Google Drive, Notion, Confluence). Hasta 50 archivos.',
       badFile: 'Formato no compatible: {name}',
       tooMany: 'Máximo 50 archivos por importación.',
       space: 'Espacio',

@@ -24,8 +24,9 @@ const editable = computed(() => props.editor.isEditable);
 const open = ref(false);
 const draft = ref(alt.value);
 watch(open, (o) => { if (o) draft.value = alt.value || suggestion.value || ''; });
-// abre automaticamente quando a sugestão da IA chega para uma imagem sem alt
-watch(suggestion, (s) => { if (s && missingAlt.value && editable.value) open.value = true; });
+// abre automaticamente quando a sugestão da IA chega para uma imagem recém-enviada
+// (não para as que já tinham sugestão: um documento importado abriria dezenas de painéis)
+watch([suggestion, waitingAi], ([s], [before, wasWaiting]) => { if (s && !before && wasWaiting && missingAlt.value && editable.value) open.value = true; });
 
 function apply(value: string) {
   const v = value.trim();
@@ -42,17 +43,25 @@ function apply(value: string) {
       <figcaption v-if="!editable && node.attrs.title">{{ node.attrs.title }}</figcaption>
       <PopoverRoot v-if="editable" v-model:open="open">
         <PopoverAnchor as-child>
-          <div class="absolute bottom-2 left-2 flex items-center gap-1.5">
+          <div class="absolute inset-x-2 bottom-2 flex items-center gap-1.5">
             <PopoverTrigger as-child>
               <button
                 type="button" contenteditable="false"
-                :class="cn('inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium shadow-sm backdrop-blur transition',
+                :class="cn('inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-xs font-medium shadow-sm backdrop-blur transition',
                   missingAlt ? 'border-red-500/50 bg-red-600 text-white hover:bg-red-700' : 'bg-background/90 text-foreground hover:bg-background')"
               >
                 <AlertTriangle v-if="missingAlt" class="size-3.5" /><Type v-else class="size-3.5" />
                 {{ missingAlt ? t('editor.image.altRequired') : t('editor.image.alt') }}
               </button>
             </PopoverTrigger>
+            <button
+              v-if="missingAlt && suggestion" type="button" contenteditable="false"
+              :title="suggestion" :aria-label="`${t('editor.image.use')}: ${suggestion}`"
+              class="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-md border border-violet-500/40 bg-background/90 px-2 text-xs font-medium text-violet-700 shadow-sm backdrop-blur transition hover:bg-background dark:text-violet-300"
+              @click="apply(suggestion)"
+            >
+              <Sparkles class="size-3.5 shrink-0" /><span class="truncate">{{ t('editor.image.use') }}: {{ suggestion }}</span>
+            </button>
             <span v-if="waitingAi && !suggestion" class="inline-flex h-7 items-center gap-1 rounded-md bg-background/90 px-2 text-xs text-muted-foreground shadow-sm"><Loader2 class="size-3 animate-spin" />{{ t('editor.image.aiWorking') }}</span>
           </div>
         </PopoverAnchor>
