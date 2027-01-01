@@ -27,13 +27,13 @@ const selected = computed(() => props.options.find((o) => o.value === model.valu
       :id="id"
       :aria-invalid="invalid || undefined"
       :class="cn(
-        'flex w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-sm shadow-xs outline-none transition focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground [&>span]:truncate',
+        'flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-sm shadow-xs outline-none transition focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground [&>span]:truncate',
         size === 'sm' ? 'h-8' : 'h-9', invalid && 'border-destructive', props.class,
       )"
     >
       <SelectValue :placeholder="placeholder ?? 'Selecione…'">
-        <span v-if="selected" class="flex items-center gap-2 truncate">
-          <component :is="selected.icon" v-if="selected.icon" class="size-4 text-muted-foreground" />{{ selected.label }}
+        <span v-if="selected" class="flex min-w-0 items-center gap-2">
+          <component :is="selected.icon" v-if="selected.icon" class="size-4 shrink-0 text-muted-foreground" /><span class="truncate">{{ selected.label }}</span>
         </span>
         <span v-else-if="nullable && model == null" class="text-muted-foreground">{{ nullLabel ?? '—' }}</span>
       </SelectValue>
