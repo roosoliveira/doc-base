@@ -121,12 +121,22 @@ async function init() {
     title.value = v.title;
     metadata.value = structuredClone(v.metadata ?? {});
     context.documentId = d.id;
+    loadAltSuggestions(d.id);
     if (v.state === 'in_review') { mode.value = 'readonly'; return; }
     mode.value = (await connectCollab(d.id, v.language)) ? 'collab' : 'autosave';
   } catch (e) {
     loadError.value = (e as Error).message;
     mode.value = 'error';
   }
+}
+
+/** Sugestões de alt text já geradas (ex.: imagens importadas), para aceitar com um clique */
+async function loadAltSuggestions(documentId: string) {
+  try {
+    const list = await apis.tenant().documentImages(documentId);
+    const found = Object.fromEntries(list.filter((i) => i.altSuggested).map((i) => [i.id, i.altSuggested!]));
+    context.altSuggestions = { ...found, ...context.altSuggestions };
+  } catch { /* sem sugestões: o alt pode ser escrito à mão */ }
 }
 
 async function connectCollab(docId: string, language: string): Promise<boolean> {

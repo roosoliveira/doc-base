@@ -25,7 +25,7 @@ export async function suggestAltText(image: Buffer, mime: string, context: { doc
   ], 200).catch((e) => { console.error('[alt_text]', e.message); return null; });
   if (out) return out.slice(0, 300);
   const base = (context.filename ?? 'imagem').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim();
-  return `Imagem: ${base}${context.documentTitle ? ` — ${context.documentTitle}` : ''}`;
+  return `${/^imagem\b/i.test(base) ? base[0].toUpperCase() + base.slice(1) : `Imagem: ${base}`}${context.documentTitle ? ` — ${context.documentTitle}` : ''}`;
 }
 
 /** Traduz Markdown preservando a estrutura e as referências docbase:// */

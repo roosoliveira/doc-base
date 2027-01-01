@@ -46,6 +46,7 @@ export const tenantApi = (tenant: string) => ({
   createImageUpload: (body: { documentId?: string | null; filename: string; contentType: string; size: number }) =>
     api.post<{ id: string; uploadUrl: string; headers?: Record<string, string>; method?: string }>(t(tenant, '/images/uploads'), body),
   confirmImage: (id: string) => api.post<ImageInfo>(t(tenant, `/images/${id}/confirm`)),
+  documentImages: (documentId: string) => api.get<ImageInfo[]>(t(tenant, `/documents/${documentId}/images`)),
   image: (id: string) => api.get<ImageInfo>(t(tenant, `/images/${id}`)),
   setImageAlt: (id: string, altText: string) => api.patch<ImageInfo>(t(tenant, `/images/${id}`), { altText }),
 
