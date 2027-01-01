@@ -45,7 +45,7 @@ jobs:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    concurrency: { group: deploy-render, cancel-in-progress: false }
+    concurrency: { group: "deploy-${{ matrix.service }}", cancel-in-progress: false }
     strategy:
       fail-fast: false
       matrix:
