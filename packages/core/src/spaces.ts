@@ -146,10 +146,13 @@ export async function updateCollection(c: Ctx, id: string, input: { name?: strin
   return getCollectionRow(c, id);
 }
 
-/** Exclui a Coleção: subcoleções e documentos sobem para o pai (ou para a raiz do Espaço) */
+/** Exclui a Coleção: subcoleções e documentos sobem para o pai (ou para a raiz do Espaço). Recusa se a Coleção tiver regras de acesso próprias. */
 export async function deleteCollection(c: Ctx, id: string) {
   requireAdmin(c);
   const col = await getCollectionRow(c, id);
+  // sem isso os documentos subiriam para o pai e perderiam a restrição desta Coleção
+  const [{ n }] = (await c.tx.execute<{ n: number }>(sql`select count(*)::int as n from access_rules where resource_type = 'collection' and resource_id = ${id}`)).rows;
+  if (Number(n) > 0) throw invalid('Esta Coleção tem regras de acesso próprias. Remova-as antes de excluí-la, para que o conteúdo não fique visível a mais pessoas.');
   const moved = (await c.tx.execute<{ n: number }>(sql`select
     (select count(*)::int from collections where parent_id = ${id}) as cols,
     (select count(*)::int from documents where collection_id = ${id}) as docs`)).rows[0] as any;

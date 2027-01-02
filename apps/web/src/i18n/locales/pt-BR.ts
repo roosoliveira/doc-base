@@ -886,6 +886,7 @@ export default {
       parent: 'Coleção-pai',
       parentHint: 'Vazio = topo do espaço. Até {n} níveis de coleção.',
       maxDepth: 'Limite de {n} níveis atingido',
+      deleteRestricted: 'A coleção {name} tem regras de acesso próprias. Remova-as antes de excluí-la, para que o conteúdo não fique visível a mais pessoas.',
       deleteDescEmpty: 'A coleção está vazia.',
       deleteDescNested: '{cols} subcoleção(ões) e {docs} documento(s) sobem para {target}. Regras de acesso da coleção deixam de valer para eles.',
       deleted: 'Coleção excluída',

@@ -886,6 +886,7 @@ export default {
       parent: 'Parent collection',
       parentHint: 'Empty = top of the space. Up to {n} collection levels.',
       maxDepth: 'Limit of {n} levels reached',
+      deleteRestricted: 'The {name} collection has its own access rules. Remove them before deleting it, so its content doesn’t become visible to more people.',
       deleteDescEmpty: 'The collection is empty.',
       deleteDescNested: '{cols} subcollection(s) and {docs} document(s) move up to {target}. The collection’s access rules no longer apply to them.',
       deleted: 'Collection deleted',

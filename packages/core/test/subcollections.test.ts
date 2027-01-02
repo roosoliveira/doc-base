@@ -101,6 +101,18 @@ describe('profundidade e hierarquia', () => {
     const rows = (await as(await co(), (c) => c.tx.execute(sql`select parent_id as p, depth from collections where id = ${e3}`))).rows[0] as any;
     expect(rows).toEqual({ p: e1, depth: 2 });
   });
+  it('excluir Coleção com regras de acesso próprias é recusado até limpar as regras', async () => {
+    const [k1, k2] = await chain('K', 2);
+    const docId = await publishDoc('Doc restrito em K2', k2);
+    const c0 = await co();
+    await as(c0, (c) => access.setAccessRules(c, 'collection', k2, [{ principalType: 'user', principalId: approver, role: 'approver' }]));
+    await expect(as(c0, (c) => spaces.deleteCollection(c, k2))).rejects.toThrow(/regras de acesso próprias/);
+    // nada mudou: o documento continua invisível para a leitora
+    await expect(as(await ctxFor(reader, T.id), (c) => documents.getDocument(c, docId))).rejects.toThrow(/não encontrado/);
+    await as(c0, (c) => access.setAccessRules(c, 'collection', k2, []));
+    expect(await as(c0, (c) => spaces.deleteCollection(c, k2))).toEqual({ movedCollections: 0, movedDocuments: 1 });
+    expect((await as(c0, (c) => documents.getDocument(c, docId))).collection!.id).toBe(k1);
+  });
 });
 
 describe('herança pela cadeia e visibilidade', () => {

@@ -69,6 +69,15 @@ async function save() {
 }
 
 async function remove(c: Collection) {
+  // Coleção com regras próprias não pode ser excluída: o conteúdo ficaria visível a mais gente
+  try {
+    const rules = await apis.tenant().accessRules('collection', c.id);
+    if (rules.restricted) {
+      toast.error(undefined, t('admin.collections.deleteRestricted', { name: c.name }));
+      openEdit(c, 'access');
+      return;
+    }
+  } catch (e) { toast.error(e); return; }
   const children = list.value.filter((x) => x.parentId === c.id).length;
   const docs = docCount(c.id);
   const target = c.parentId ? list.value.find((x) => x.id === c.parentId)?.name ?? '' : t('newDoc.spaceRoot');
