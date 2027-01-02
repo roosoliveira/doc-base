@@ -90,8 +90,8 @@ const greeting = computed(() => {
       </a>
     </div>
 
-    <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
-      <div class="grid content-start gap-6">
+    <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="grid min-w-0 grid-cols-1 content-start gap-6">
         <Card v-if="!pending.isLoading.value && total === 0" class="overflow-hidden">
           <EmptyState :icon="PartyPopper" :title="t('pending.allClear')" :description="t('pending.allClearDesc')" />
         </Card>
@@ -210,7 +210,7 @@ const greeting = computed(() => {
       </div>
 
       <!-- lateral: espaços e recentes -->
-      <aside class="grid content-start gap-6">
+      <aside class="grid min-w-0 grid-cols-1 content-start gap-6">
         <Card :title="t('pending.spaces')" :padded="false">
           <div v-if="spaces.isLoading.value" class="grid gap-2 p-4"><Skeleton v-for="i in 3" :key="i" class="h-10" /></div>
           <ul v-else class="p-2">
@@ -234,7 +234,7 @@ const greeting = computed(() => {
           <ul class="p-2">
             <li v-for="d in recents.items.value" :key="d.slug">
               <RouterLink :to="nav.doc(d.slug)" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition hover:bg-accent">
-                <Clock class="size-4 text-muted-foreground" />
+                <Clock class="size-4 shrink-0 text-muted-foreground" />
                 <span class="min-w-0 flex-1 truncate">{{ d.title }}</span>
               </RouterLink>
             </li>
