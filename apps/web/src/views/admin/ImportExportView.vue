@@ -8,6 +8,7 @@ import {
 } from 'lucide-vue-next';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { Card, Button, FormField, Select, Badge, Skeleton, EmptyState } from '@/components/ui';
+import CollectionPicker from '@/components/collections/CollectionPicker.vue';
 import { useApis, useSpaces, useDocumentTypes, qk } from '@/composables/useTenant';
 import { useTenantNav } from '@/composables/useTenantNav';
 import { uploadToPresigned, type JobRow } from '@/api';
@@ -52,7 +53,6 @@ const cols = useQuery({
   enabled: computed(() => !!spaceId.value),
 });
 watch(spaceId, () => { collectionId.value = null; });
-const colOptions = computed(() => (cols.data.value ?? []).map((c) => ({ value: c.id, label: c.name })));
 
 function addFiles(list: FileList | File[] | null | undefined) {
   for (const f of list ?? []) {
@@ -170,7 +170,7 @@ async function getLink(j: JobRow) {
               <Select :id="id" v-model="spaceId" :options="spaceOptions" :placeholder="t('admin.io.pickSpace')" />
             </FormField>
             <FormField v-slot="{ id }" :label="t('admin.io.collection')">
-              <Select :id="id" v-model="collectionId" :options="colOptions" nullable :null-label="t('admin.io.root')" />
+              <CollectionPicker :id="id" v-model="collectionId" :collections="cols.data.value ?? []" :min-level="0" :null-label="t('admin.io.root')" :search-placeholder="t('collectionPicker.search')" :empty-text="t('collectionPicker.empty')" />
             </FormField>
             <FormField v-slot="{ id }" :label="t('admin.io.type')" required>
               <Select :id="id" v-model="typeId" :options="typeOptions" />

@@ -36,7 +36,8 @@ O DocBase é uma wiki onde esse conhecimento é **escrito, governado, aprovado e
 - **D7** Super-admin: gestão de Empresas, quotas e uso. Conteúdo só via **Acesso Emergencial** (justificativa, prazo, auditado, visível ao Owner).
 
 ### 3.3 Organização e governança
-- **D8** Hierarquia **Espaço → Coleção → Documento**. Tipo de Documento obrigatório; catálogo padrão + tipos da Empresa.
+- ~~**D8** Hierarquia **Espaço → Coleção → Documento**.~~ Substituída pela D8.1 (2027-01-01). Tipo de Documento obrigatório; catálogo padrão + tipos da Empresa.
+- **D8.1** Coleções aninhadas: **Espaço → Coleção (até 5 níveis) → Documento**. Documentos em qualquer nível, inclusive na raiz do Espaço. Permissão = mínimo da cadeia inteira (Espaço, cada Coleção ancestral, Documento). Política de Aprovação: vale a da Coleção mais próxima que tiver uma, subindo até o Espaço. Excluir uma Coleção faz subcoleções e documentos subirem para o pai. Mover Coleção só dentro do mesmo Espaço. Criar, mover e excluir Coleções continua com Owner/Admin. Coleção sem nada visível para o sujeito some (D11). Filtros por Coleção incluem a subárvore. *Por quê:* bases grandes precisavam de mais organização do que uma pasta por Espaço.
 - **D9** Papéis de Empresa: `owner`, `admin`, `member`. Papéis de Espaço: `editor`, `approver`, `reader`.
 - **D10** Permissões em Espaço, Coleção e Documento; herança descendente; níveis inferiores só restringem. Atribuídas a Grupos e Usuários.
 - **D11** **Invisibilidade total** do que não se pode ver. Pedido de acesso apenas em nível de Espaço.

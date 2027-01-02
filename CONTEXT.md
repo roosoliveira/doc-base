@@ -28,7 +28,7 @@ Este arquivo é a fonte da verdade da **linguagem** do projeto. Código, telas, 
 | Termo | Definição |
 |---|---|
 | **Espaço** | Agrupamento de topo dentro da Empresa (ex.: "Atendimento", "Jurídico"). Unidade principal de permissão, de política de aprovação e de publicação pública. |
-| **Coleção** | Subdivisão de um Espaço (pasta). Pode sobrescrever a política de aprovação e restringir permissões. Hierarquia máxima: Espaço → Coleção → Documento. |
+| **Coleção** | Subdivisão de um Espaço (pasta). Pode conter **Subcoleções**, até 5 níveis: Espaço → C1 → … → C5 → Documento. Pode sobrescrever a política de aprovação (vale a da Coleção mais próxima) e restringir permissões. |
 | **Documento** | Unidade de conhecimento. Tem um Tipo, um Dono, Metadados, Versões e, opcionalmente, Traduções. |
 | **Tipo de Documento** | Classificação obrigatória (Procedimento, Tom de voz, Código de ética, FAQ, Política, Glossário…). Cadastrável por Empresa a partir de um catálogo padrão. Define quais Campos Customizados se aplicam. |
 | **Dono do Documento** | Usuário responsável pelo conteúdo e pela Revisão Periódica. Recebe as Sugestões. |
@@ -40,7 +40,7 @@ Este arquivo é a fonte da verdade da **linguagem** do projeto. Código, telas, 
 | Termo | Definição |
 |---|---|
 | **Papel de Espaço** | `editor` \| `approver` \| `reader`, atribuído a Usuário ou Grupo num Espaço. Editor cria e edita Rascunhos; Approver decide Revisões; Reader lê Versões Publicadas. |
-| **Herança** | Permissões descem de Espaço → Coleção → Documento. Níveis inferiores podem **restringir**, nunca ampliar. |
+| **Herança** | Permissões descem de Espaço → Coleção(ões) → Documento. O papel efetivo é o **mínimo da cadeia inteira**: níveis inferiores podem **restringir**, nunca ampliar. |
 | **Invisibilidade** | Um recurso sem acesso não existe para o sujeito: não aparece em árvore, busca, MCP, backlinks nem contagens. |
 
 ### Ciclo de vida
@@ -109,7 +109,7 @@ Plataforma
     ├── Template (empresa)
     ├── Evento de Auditoria
     └── Espaço ── Permissões, Política de Aprovação, Site Público?, Template (espaço)
-        └── Coleção ── Permissões?, Política de Aprovação?
+        └── Coleção ── Permissões?, Política de Aprovação?, Subcoleção* (até 5 níveis)
             └── Documento ── Tipo, Dono, Metadados, Permissões?, Revisão Periódica
                 ├── Tradução (idioma)
                 │   ├── Versão* (imutável: JSON + Markdown + metadados)

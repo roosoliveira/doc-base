@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import { useQuery } from '@tanstack/vue-query';
 import { FilePlus2, LayoutTemplate, Globe2, Building2, FolderTree, FileText, Check, Braces } from 'lucide-vue-next';
 import { Dialog, Button, Input, Select, FormField, Skeleton } from '@/components/ui';
+import CollectionPicker from '@/components/collections/CollectionPicker.vue';
 import DocTypeIcon from './DocTypeIcon.vue';
 import { useApis, useSpaces, useDocumentTypes } from '@/composables/useTenant';
 import { useTenantNav } from '@/composables/useTenantNav';
@@ -75,7 +76,6 @@ const userPlaceholders = computed(() => (selectedTemplate.value ? extractPlaceho
 const humanize = (k: string) => k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 const spaceOptions = computed(() => editableSpaces.value.map((s) => ({ value: s.id, label: s.name })));
-const colOptions = computed(() => (cols.data.value ?? []).filter((c) => c.level >= 2).map((c) => ({ value: c.id, label: c.name })));
 const typeOptions = computed(() => (types.data.value ?? []).map((x) => ({ value: x.id, label: x.name })));
 const canCreate = computed(() => !!spaceId.value && !!typeId.value && !!title.value.trim());
 
@@ -105,7 +105,7 @@ async function create() {
           <Select :id="id" v-model="spaceId" :options="spaceOptions" :placeholder="t('newDoc.pickSpace')" />
         </FormField>
         <FormField v-slot="{ id }" :label="t('newDoc.collection')">
-          <Select :id="id" v-model="collectionId" :options="colOptions" nullable :null-label="t('newDoc.spaceRoot')" :disabled="!spaceId" />
+          <CollectionPicker :id="id" v-model="collectionId" :collections="cols.data.value ?? []" :null-label="t('newDoc.spaceRoot')" :disabled="!spaceId" :search-placeholder="t('collectionPicker.search')" :empty-text="t('collectionPicker.empty')" />
         </FormField>
       </div>
 

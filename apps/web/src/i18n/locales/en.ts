@@ -34,6 +34,7 @@ export default {
     darkMode: 'Dark mode',
     docCount: 'No documents | 1 document | {n} documents',
     emptyCollection: 'Empty collection',
+    morePath: 'Intermediate levels',
     emptySpace: 'No documents yet',
     language: 'Language',
     lightMode: 'Light mode',

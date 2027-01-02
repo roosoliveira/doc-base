@@ -19,9 +19,14 @@ export interface TreeDoc {
 
 export interface TreeCollection {
   id: string;
+  /** Coleção-pai (subcoleções, até 5 níveis) */
+  parentId: string | null;
+  depth: number;
   name: string;
   documents: TreeDoc[];
 }
+
+export type TreeCollectionNode = TreeCollection & { children: TreeCollectionNode[] };
 
 export interface SiteTree {
   collections: TreeCollection[];
@@ -58,7 +63,7 @@ export interface DocPage {
     type: { name: string; key: string };
     language: string;
     variants: { language: string; title: string }[];
-    collection: { id: string; name: string } | null;
+    collection: { id: string; name: string; path?: { id: string; name: string }[] } | null;
     published: { number: number; publishedAt: string; metadata: Record<string, unknown> | null };
   };
   html: string;

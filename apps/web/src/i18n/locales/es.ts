@@ -34,6 +34,7 @@ export default {
     darkMode: 'Modo oscuro',
     docCount: 'Sin documentos | 1 documento | {n} documentos',
     emptyCollection: 'Colección vacía',
+    morePath: 'Niveles intermedios',
     emptySpace: 'Aún no hay documentos',
     language: 'Idioma',
     lightMode: 'Modo claro',

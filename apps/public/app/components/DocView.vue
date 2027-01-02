@@ -21,6 +21,17 @@ watch(error, (e) => {
 const site = computed(() => data.value?.site);
 useSiteTheme(site);
 const doc = computed(() => data.value?.document);
+/** Trilha da Coleção: com mais de 3 níveis, os do meio viram "…" (nomes no title) */
+const trail = computed(() => {
+  const c = doc.value?.collection;
+  const path = c ? (c.path?.length ? c.path : [c]) : [];
+  if (path.length <= 3) return path.map((p) => ({ name: p.name, hidden: '' }));
+  return [
+    { name: path[0].name, hidden: '' },
+    { name: '', hidden: path.slice(1, -1).map((p) => p.name).join(' / ') },
+    { name: path[path.length - 1].name, hidden: '' },
+  ];
+});
 const canonical = useCanonical(() => (doc.value && doc.value.variants.length > 1 ? lang.value : undefined));
 const description = computed(() => data.value?.excerpt || site.value?.description || `${doc.value?.title} — ${site.value?.name}`);
 const publishedAt = computed(() => formatDate(doc.value?.published.publishedAt));
@@ -108,9 +119,10 @@ function onContentClick(e: MouseEvent) {
         <div class="mx-auto max-w-[46rem]">
           <nav class="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-[var(--muted)]" aria-label="Trilha">
             <NuxtLink :to="data.base || '/'" class="hover:text-[var(--fg)]">{{ data.site.name }}</NuxtLink>
-            <template v-if="doc.collection">
+            <template v-for="(p, i) in trail" :key="i">
               <AppIcon name="chevron-right" :size="14" />
-              <span>{{ doc.collection.name }}</span>
+              <span v-if="p.hidden" class="cursor-default" :title="p.hidden" aria-label="Níveis intermediários">…</span>
+              <span v-else class="max-w-[14rem] truncate">{{ p.name }}</span>
             </template>
           </nav>
 
