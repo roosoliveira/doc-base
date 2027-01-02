@@ -888,7 +888,7 @@ export default {
       maxDepth: 'Límite de {n} niveles alcanzado',
       deleteRestricted: 'La colección {name} tiene reglas de acceso propias. Elimínalas antes de borrarla, para que el contenido no quede visible para más personas.',
       deleteDescEmpty: 'La colección está vacía.',
-      deleteDescNested: '{cols} subcolección(es) y {docs} documento(s) suben a {target}. Las reglas de acceso de la colección dejan de aplicarse a ellos.',
+      deleteDescNested: '{cols} subcolección(es) y {docs} documento(s) suben a {target}.',
       deleted: 'Colección eliminada',
     },
     site: {
