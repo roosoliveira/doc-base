@@ -11,7 +11,7 @@ import { subjectId } from './context.js';
 import { embedQuery, embeddingProvider } from './embeddings.js';
 
 export interface SearchInput {
-  query: string; spaceIds?: string[]; typeKeys?: string[]; tags?: string[]; audience?: string; criticality?: string;
+  query: string; spaceIds?: string[]; /** Coleções (cada uma com a subárvore) */ collectionIds?: string[]; typeKeys?: string[]; tags?: string[]; audience?: string; criticality?: string;
   language?: string; custom?: Record<string, unknown>; limit?: number;
 }
 
@@ -32,6 +32,7 @@ export async function search(c: Ctx, input: SearchInput, opts: { log?: boolean }
 
   const f = [sql`d.status = 'active'`, sql`s.archived_at is null`];
   if (input.spaceIds?.length) f.push(sql`d.space_id = any(${arr(input.spaceIds)}::uuid[])`);
+  if (input.collectionIds?.length) f.push(sql`d.collection_id in (select collection_subtree(x) from unnest(${arr(input.collectionIds)}::uuid[]) x)`);
   if (input.typeKeys?.length) f.push(sql`dt.key = any(${arr(input.typeKeys)}::text[])`);
   if (input.tags?.length) f.push(sql`coalesce(v.metadata->'tags','[]'::jsonb) ?| ${arr(input.tags)}::text[]`);
   if (input.audience) f.push(sql`v.metadata->>'audience' = ${input.audience}`);

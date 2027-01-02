@@ -19,7 +19,7 @@ export const tenantApi = (tenant: string) => ({
   space: (id: string) => api.get<Space>(t(tenant, `/spaces/${id}`)),
   tree: (spaceId: string, lang?: string) => api.get<SpaceTree>(t(tenant, `/spaces/${spaceId}/tree`), { lang }),
   collections: (spaceId: string) => api.get<Collection[]>(t(tenant, `/spaces/${spaceId}/collections`)),
-  createCollection: (spaceId: string, body: { name: string; description?: string | null }) => api.post<Collection>(t(tenant, `/spaces/${spaceId}/collections`), body),
+  createCollection: (spaceId: string, body: { name: string; description?: string | null; parentId?: string | null }) => api.post<Collection>(t(tenant, `/spaces/${spaceId}/collections`), body),
   requestableSpaces: () => api.get<RequestableSpace[]>(t(tenant, '/requestable-spaces')),
   requestAccess: (spaceId: string, message?: string) => api.post<{ id: string }>(t(tenant, `/spaces/${spaceId}/access-requests`), { message }),
   accessRequests: () => api.get<any[]>(t(tenant, '/access-requests')),

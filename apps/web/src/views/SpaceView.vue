@@ -3,7 +3,7 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useQuery } from '@tanstack/vue-query';
-import { Plus, FolderOpen, FileText, SearchX, Clock, Globe, Settings } from 'lucide-vue-next';
+import { Plus, Folder, FolderOpen, FileText, SearchX, Clock, Globe, Settings } from 'lucide-vue-next';
 import { Card, Button, Badge, Skeleton, EmptyState } from '@/components/ui';
 import SpaceIcon from '@/components/layout/SpaceIcon.vue';
 import DocTypeIcon from '@/components/doc/DocTypeIcon.vue';
@@ -12,6 +12,7 @@ import { useTenantNav } from '@/composables/useTenantNav';
 import { useUiStore } from '@/stores/ui';
 import { useSessionStore } from '@/stores/session';
 import { relativeTime } from '@/lib/format';
+import { buildTree, type Node } from '@/lib/collectionTree';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -31,6 +32,11 @@ const recent = useQuery({
   queryFn: () => apis.docs().list({ spaceId: spaceId.value, limit: 8 }),
   enabled: computed(() => !!spaceId.value),
 });
+// só as Coleções de topo viram cartões; as subcoleções aparecem dentro delas
+const roots = computed(() => buildTree(tree.data.value?.collections ?? []));
+type ColNode = (typeof roots.value)[number];
+const totalDocs = (n: Node<any>): number => n.documents.length + n.children.reduce((s: number, c: Node<any>) => s + totalDocs(c), 0);
+const items = (n: ColNode) => [...n.children.map((c) => ({ kind: 'col' as const, c })), ...n.documents.map((d) => ({ kind: 'doc' as const, d }))];
 const canCreate = computed(() => (space.value?.level ?? 0) >= 2 && !session.emergency);
 const roleLabel = computed(() => (space.value ? t(`roles.space.${space.value.level >= 3 ? 'approver' : space.value.level === 2 ? 'editor' : 'reader'}`) : ''));
 </script>
@@ -64,24 +70,28 @@ const roleLabel = computed(() => (space.value ? t(`roles.space.${space.value.lev
       <section class="mt-10">
         <h2 class="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">{{ t('space.collections') }}</h2>
         <div v-if="tree.isLoading.value" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><Skeleton v-for="i in 3" :key="i" class="h-36 rounded-xl" /></div>
-        <div v-else-if="tree.data.value?.collections.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card v-for="c in tree.data.value.collections" :key="c.id" padded class="flex flex-col">
+        <div v-else-if="roots.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card v-for="c in roots" :key="c.id" padded class="flex flex-col">
             <div class="flex items-start gap-3">
               <span class="flex size-9 items-center justify-center rounded-lg bg-primary-soft"><FolderOpen class="size-4 text-primary" /></span>
               <div class="min-w-0 flex-1">
                 <p class="truncate font-semibold">{{ c.name }}</p>
-                <p class="text-xs text-muted-foreground">{{ t('nav.docCount', { n: c.documents.length }) }}</p>
+                <p class="text-xs text-muted-foreground">{{ t('nav.docCount', { n: totalDocs(c) }) }}</p>
               </div>
               <Button v-if="canCreate && c.level >= 2" size="icon-xs" variant="ghost" :aria-label="t('newDoc.inCollection')" @click="ui.openNewDoc(space.id, c.id)"><Plus /></Button>
             </div>
             <p v-if="c.description" class="mt-2 line-clamp-2 text-sm text-muted-foreground">{{ c.description }}</p>
             <ul class="mt-3 grid gap-0.5">
-              <li v-for="d in c.documents.slice(0, 4)" :key="d.id">
-                <RouterLink :to="nav.doc(d.slug)" class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-foreground/80 hover:bg-accent hover:text-foreground">
-                  <DocTypeIcon :icon="d.typeIcon" class="size-3.5 text-muted-foreground" /><span class="truncate">{{ d.title }}</span>
+              <li v-for="it in items(c).slice(0, 4)" :key="it.kind === 'col' ? it.c.id : it.d.id">
+                <p v-if="it.kind === 'col'" class="flex items-center gap-2 px-1.5 py-1 text-sm text-foreground/80">
+                  <Folder class="size-3.5 text-muted-foreground" /><span class="truncate">{{ it.c.name }}</span>
+                  <span class="ml-auto text-xs text-muted-foreground">{{ totalDocs(it.c) || '' }}</span>
+                </p>
+                <RouterLink v-else :to="nav.doc(it.d.slug)" class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-foreground/80 hover:bg-accent hover:text-foreground">
+                  <DocTypeIcon :icon="it.d.typeIcon" class="size-3.5 text-muted-foreground" /><span class="truncate">{{ it.d.title }}</span>
                 </RouterLink>
               </li>
-              <li v-if="c.documents.length > 4" class="px-1.5 pt-1 text-xs text-muted-foreground">+ {{ c.documents.length - 4 }}</li>
+              <li v-if="items(c).length > 4" class="px-1.5 pt-1 text-xs text-muted-foreground">+ {{ items(c).length - 4 }}</li>
             </ul>
           </Card>
         </div>

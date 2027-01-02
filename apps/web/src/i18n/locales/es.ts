@@ -867,7 +867,7 @@ export default {
       saved: 'Política de aprobación guardada',
     },
     collections: {
-      desc: 'Las colecciones organizan los documentos dentro del espacio y pueden restringir el acceso y tener política propia.',
+      desc: 'Las colecciones organizan documentos dentro del espacio (hasta {n} niveles) y pueden restringir el acceso y tener su propia política.',
       new: 'Nueva colección',
       newTitle: 'Nueva colección',
       editDesc: 'Colección del espacio',
@@ -880,6 +880,13 @@ export default {
       updated: 'Colección actualizada',
       deleteTitle: '¿Eliminar la colección {name}?',
       deleteDesc: 'Los documentos de la colección vuelven a la raíz del espacio.',
+      newSub: 'Nueva subcolección',
+      newSubTitle: 'Nueva subcolección en {name}',
+      parent: 'Colección padre',
+      parentHint: 'Vacío = raíz del espacio. Hasta {n} niveles de colección.',
+      maxDepth: 'Límite de {n} niveles alcanzado',
+      deleteDescEmpty: 'La colección está vacía.',
+      deleteDescNested: '{cols} subcolección(es) y {docs} documento(s) suben a {target}. Las reglas de acceso de la colección dejan de aplicarse a ellos.',
       deleted: 'Colección eliminada',
     },
     site: {
@@ -1278,5 +1285,9 @@ export default {
       allTenants: 'Todas las empresas',
       allTenantsDesc: 'Eventos de todas las empresas y de la plataforma',
     },
+  },
+  collectionPicker: {
+    search: 'Buscar colección…',
+    empty: 'No se encontró ninguna colección',
   },
 } as Record<string, unknown>;

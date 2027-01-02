@@ -4,7 +4,7 @@
  * Tabelas globais (auth, oauth, tenants) são acessadas apenas pelo pool de sistema.
  */
 import {
-  pgTable, uuid, text, timestamp, boolean, integer, jsonb, bigserial, customType,
+  pgTable, type AnyPgColumn, uuid, text, timestamp, boolean, integer, jsonb, bigserial, customType,
   uniqueIndex, index, primaryKey, bigint, smallint,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
@@ -211,11 +211,15 @@ export const collections = pgTable('collections', {
   id: id(),
   tenantId: tenantId(),
   spaceId: uuid('space_id').notNull().references(() => spaces.id, { onDelete: 'cascade' }),
+  /** Coleção-pai (subcoleções, D8.1). Pai no mesmo Espaço; profundidade validada por gatilho (1005). */
+  parentId: uuid('parent_id').references((): AnyPgColumn => collections.id),
+  /** 1 = Coleção de topo; até MAX_COLLECTION_DEPTH. Mantido pelo banco. */
+  depth: integer('depth').notNull().default(1),
   name: text('name').notNull(),
   description: text('description'),
   position: integer('position').notNull().default(0),
   createdAt: createdAt(),
-}, (t) => [index('collections_space').on(t.spaceId)]);
+}, (t) => [index('collections_space').on(t.spaceId), index('collections_parent').on(t.parentId)]);
 
 /**
  * Regras de acesso. Em Espaço: concedem papel. Em Coleção/Documento: se existir

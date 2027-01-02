@@ -867,7 +867,7 @@ export default {
       saved: 'Approval policy saved',
     },
     collections: {
-      desc: 'Collections organize documents within the space and can restrict access and have their own policy.',
+      desc: 'Collections organize documents within the space (up to {n} levels) and can restrict access and have their own policy.',
       new: 'New collection',
       newTitle: 'New collection',
       editDesc: 'Space collection',
@@ -880,6 +880,13 @@ export default {
       updated: 'Collection updated',
       deleteTitle: 'Delete the {name} collection?',
       deleteDesc: 'The collection’s documents move back to the root of the space.',
+      newSub: 'New subcollection',
+      newSubTitle: 'New subcollection in {name}',
+      parent: 'Parent collection',
+      parentHint: 'Empty = top of the space. Up to {n} collection levels.',
+      maxDepth: 'Limit of {n} levels reached',
+      deleteDescEmpty: 'The collection is empty.',
+      deleteDescNested: '{cols} subcollection(s) and {docs} document(s) move up to {target}. The collection’s access rules no longer apply to them.',
       deleted: 'Collection deleted',
     },
     site: {
@@ -1278,5 +1285,9 @@ export default {
       allTenants: 'All companies',
       allTenantsDesc: 'Events from every company and the platform',
     },
+  },
+  collectionPicker: {
+    search: 'Search collection…',
+    empty: 'No collection found',
   },
 } as Record<string, unknown>;

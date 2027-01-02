@@ -26,7 +26,7 @@ export async function siteHome(by: { slug?: string; domain?: string }) {
   const tree = await run(ctx, (c) => spaceTree(c, site.spaceId));
   // só campos públicos (nada de estado interno de revisão/rascunho)
   const pub = (d: any) => ({ id: d.id, slug: d.slug, title: d.title, typeKey: d.typeKey, typeName: d.typeName, typeIcon: d.typeIcon, published: !!d.published, publishedNumber: d.publishedNumber, updatedAt: d.updatedAt });
-  return { site: publicSiteInfo(site), tree: { collections: tree.collections.map((c: any) => ({ id: c.id, name: c.name, slug: c.slug, documents: (c.documents ?? []).map(pub) })), documents: tree.documents.map(pub) } };
+  return { site: publicSiteInfo(site), tree: { collections: tree.collections.map((c: any) => ({ id: c.id, parentId: c.parentId ?? null, depth: c.depth ?? 1, name: c.name, slug: c.slug, documents: (c.documents ?? []).map(pub) })), documents: tree.documents.map(pub) } };
 }
 
 export async function siteDocument(by: { slug?: string; domain?: string }, docSlug: string, language?: string) {

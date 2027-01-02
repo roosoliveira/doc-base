@@ -9,7 +9,7 @@ import { TenantGuard, TCtx, exec, parse, lang, csv } from './http.js';
 export class DocumentsController {
   @Get('documents') list(@TCtx() c: TenantContext, @Query() q: any) {
     return exec(c, (x) => documents.listDocuments(x, {
-      spaceIds: csv(q.spaceId), collectionId: q.collectionId || undefined, typeKeys: csv(q.typeKey), tags: csv(q.tag), ownerId: q.ownerId || undefined,
+      spaceIds: csv(q.spaceId), collectionId: q.collectionId || undefined, recursive: q.recursive === 'false' ? false : undefined, typeKeys: csv(q.typeKey), tags: csv(q.tag), ownerId: q.ownerId || undefined,
       status: q.status === 'archived' ? 'archived' : 'active', reviewOverdue: q.reviewOverdue === '1', q: q.q || undefined, language: lang(q),
       limit: q.limit ? Math.min(Number(q.limit), 200) : 100, offset: q.offset ? Number(q.offset) : 0,
     }));

@@ -62,7 +62,7 @@ function header(d: any) {
     '',
     `- document_id: ${d.id}`,
     `- tipo: ${d.type?.name} (${d.type?.key})`,
-    `- espaço: ${d.space?.name}${d.collection ? ` / ${d.collection.name}` : ''}`,
+    `- espaço: ${[d.space?.name, ...(d.collection?.path ?? []).map((x: any) => x.name)].join(' / ')}`,
     `- versão publicada: v${d.published?.number} em ${new Date(d.published?.publishedAt).toISOString().slice(0, 10)}`,
     `- idioma: ${d.language}${d.languageFallback ? ' (tradução indisponível no idioma pedido; idioma padrão)' : ''}`,
     m.audience ? `- público-alvo: ${m.audience}` : null,
@@ -101,6 +101,17 @@ export function buildServer(mc: McpCtx) {
     return text(items.map((s) => `- ${s.name} (space_id: ${s.id}) — ${s.documentCount} documentos${s.description ? `: ${s.description}` : ''}`).join('\n') || 'Nenhum espaço acessível.', { spaces: items });
   }));
 
+  server.registerTool('list_collections', {
+    title: 'Listar Coleções',
+    description: 'Lista as Coleções (pastas, aninhadas até 5 níveis) de um Espaço, com collection_id, parent_id e o caminho completo. Use collection_id para filtrar search/list_documents (inclui subcoleções).',
+    inputSchema: { space_id: z.string() },
+    annotations: { readOnlyHint: true },
+  }, async (a) => safe(async () => {
+    const list = await run(mc, (c) => spaces.listCollections(c, a.space_id));
+    const items = list.map((x: any) => ({ id: x.id, parent_id: x.parentId, name: x.name, depth: x.depth, path: (x.path as string[]).join(' / ') }));
+    return text(items.map((x) => `- ${x.path} (collection_id: ${x.id}${x.parent_id ? ` · parent_id: ${x.parent_id}` : ''})`).join('\n') || 'Nenhuma coleção.', { collections: items });
+  }));
+
   server.registerTool('get_document_types', {
     title: 'Tipos de documento', description: 'Tipos de documento da Empresa e seus campos customizados (para filtrar buscas).', inputSchema: {},
     annotations: { readOnlyHint: true },
@@ -115,7 +126,7 @@ export function buildServer(mc: McpCtx) {
     description: 'Busca híbrida (texto + semântica) nos documentos publicados. Retorna trechos relevantes com o caminho de títulos e o document_id. Filtre por espaço, tipo, tags, público-alvo, criticidade, idioma ou campos customizados.',
     inputSchema: {
       query: z.string().min(1).describe('Pergunta ou termos de busca em linguagem natural'),
-      space_ids: z.array(z.string()).optional(), types: z.array(z.string()).optional().describe('chaves de tipo, ex.: procedure, tone_of_voice'),
+      space_ids: z.array(z.string()).optional(), collection_ids: z.array(z.string()).optional().describe('collection_id de list_collections; inclui as subcoleções'), types: z.array(z.string()).optional().describe('chaves de tipo, ex.: procedure, tone_of_voice'),
       tags: z.array(z.string()).optional(), audience: z.enum(AUDIENCES).optional(), criticality: z.enum(CRITICALITIES).optional(),
       language: z.string().optional().describe('pt-BR | en | es'), custom: z.record(z.unknown()).optional().describe('filtro por campos customizados, ex.: {"canal":["chat"]}'),
       limit: z.number().int().min(1).max(25).optional(),
@@ -123,7 +134,7 @@ export function buildServer(mc: McpCtx) {
     annotations: { readOnlyHint: true },
   }, async (a) => safe(async () => {
     const r = await run({ ...mc, source: 'mcp' }, async (c) => {
-      const res = await search.search(c, { query: a.query, spaceIds: a.space_ids, typeKeys: a.types, tags: a.tags, audience: a.audience, criticality: a.criticality, language: a.language, custom: a.custom, limit: a.limit ?? 8 });
+      const res = await search.search(c, { query: a.query, spaceIds: a.space_ids, collectionIds: a.collection_ids, typeKeys: a.types, tags: a.tags, audience: a.audience, criticality: a.criticality, language: a.language, custom: a.custom, limit: a.limit ?? 8 });
       await audit.audit(c, 'mcp.search', null, null, { query: a.query, results: res.hits.length, documents: [...new Set(res.hits.map((h) => h.documentId))] });
       return res;
     });
@@ -144,16 +155,16 @@ export function buildServer(mc: McpCtx) {
   }));
 
   server.registerTool('list_documents', {
-    title: 'Listar documentos', description: 'Lista documentos publicados, filtrando por espaço, tipo, tag ou revisão vencida.',
-    inputSchema: { space_id: z.string().optional(), type: z.string().optional(), tag: z.string().optional(), review_overdue: z.boolean().optional(), language: z.string().optional(), limit: z.number().int().min(1).max(100).optional() },
+    title: 'Listar documentos', description: 'Lista documentos publicados, filtrando por espaço, coleção (com subcoleções), tipo, tag ou revisão vencida.',
+    inputSchema: { space_id: z.string().optional(), collection_id: z.string().optional().describe('inclui subcoleções'), type: z.string().optional(), tag: z.string().optional(), review_overdue: z.boolean().optional(), language: z.string().optional(), limit: z.number().int().min(1).max(100).optional() },
     annotations: { readOnlyHint: true },
   }, async (a) => safe(async () => {
     const list = await run(mc, async (c) => {
-      const l = await documents.listDocuments(c, { spaceIds: a.space_id ? [a.space_id] : undefined, typeKeys: a.type ? [a.type] : undefined, tags: a.tag ? [a.tag] : undefined, reviewOverdue: a.review_overdue, language: a.language, publishedOnly: true, limit: a.limit ?? 50 });
+      const l = await documents.listDocuments(c, { spaceIds: a.space_id ? [a.space_id] : undefined, collectionId: a.collection_id, typeKeys: a.type ? [a.type] : undefined, tags: a.tag ? [a.tag] : undefined, reviewOverdue: a.review_overdue, language: a.language, publishedOnly: true, limit: a.limit ?? 50 });
       await audit.audit(c, 'mcp.list', null, null, { count: l.length });
       return l;
     });
-    const items = list.map((d: any) => ({ document_id: d.id, title: d.title, type: d.typeKey, space: d.spaceName, version: d.version, tags: d.metadata?.tags ?? [], review_overdue: d.reviewOverdue }));
+    const items = list.map((d: any) => ({ document_id: d.id, title: d.title, type: d.typeKey, space: [d.spaceName, ...(d.collectionPath ?? [])].join(' / '), version: d.version, tags: d.metadata?.tags ?? [], review_overdue: d.reviewOverdue }));
     return text(items.map((d) => `- ${d.title} (document_id: ${d.document_id} · ${d.type} · ${d.space} · v${d.version}${d.review_overdue ? ' · ⚠ revisão vencida' : ''})`).join('\n') || 'Nenhum documento.', { documents: items });
   }));
 

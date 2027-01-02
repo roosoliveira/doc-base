@@ -27,7 +27,13 @@ export interface Space {
   archivedAt?: string | null; level: number; documentCount?: number;
 }
 
-export interface Collection { id: string; spaceId: string; name: string; description: string | null; position: number; level: number }
+export interface Collection {
+  id: string; spaceId: string; name: string; description: string | null; position: number; level: number;
+  /** Coleção-pai (subcoleções, até MAX_COLLECTION_DEPTH níveis) */
+  parentId: string | null; depth: number;
+  /** nomes do topo até ela */
+  path: string[];
+}
 
 export interface TreeDoc {
   id: string; slug: string; collectionId: string | null; position: number; status: string; reviewDueAt: string | null;
@@ -45,7 +51,7 @@ export type VersionState = 'draft' | 'in_review' | 'published' | 'superseded';
 
 export interface DocumentFull {
   id: string; slug: string; status: 'active' | 'archived' | 'trashed'; spaceId: string;
-  space: { id: string; name: string; slug: string }; collection: { id: string; name: string } | null;
+  space: { id: string; name: string; slug: string }; collection: { id: string; name: string; path: { id: string; name: string }[] } | null;
   type: Omit<DocumentType, 'fields'>; owner: { id: string; name: string; email: string } | null;
   defaultLanguage: string; reviewIntervalDays: number | null; reviewDueAt: string | null; reviewOverdue: boolean;
   archivedAt: string | null; trashedAt: string | null; createdAt: string; updatedAt: string; templateId: string | null;
@@ -94,7 +100,7 @@ export type ResolvedLinks = Record<string, { restricted: boolean; title?: string
 export interface FoundDoc { id: string; slug: string; title: string; spaceName: string }
 
 export interface ListedDoc {
-  id: string; slug: string; spaceId: string; spaceName: string; collectionId: string | null; title: string; typeKey: string; typeName: string;
+  id: string; slug: string; spaceId: string; spaceName: string; collectionId: string | null; collectionPath: string[]; title: string; typeKey: string; typeName: string;
   language: string; version: number | null; publishedAt: string | null; metadata: DocMetadata | null; ownerId: string | null; ownerName: string | null;
   reviewDueAt: string | null; reviewOverdue: boolean; updatedAt: string; hasDraft: boolean;
 }

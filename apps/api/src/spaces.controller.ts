@@ -21,7 +21,7 @@ export class SpacesController {
   @Get('spaces/:id/collections') cols(@TCtx() c: TenantContext, @Param('id') id: string) { return exec(c, (x) => spaces.listCollections(x, id)); }
   @Post('spaces/:id/collections') createCol(@TCtx() c: TenantContext, @Param('id') id: string, @Body() b: unknown) { const i = parse(schemas.collection, b); return exec(c, (x) => spaces.createCollection(x, id, i)); }
   @Patch('collections/:id') updateCol(@TCtx() c: TenantContext, @Param('id') id: string, @Body() b: unknown) { const i = parse(schemas.collection.partial().extend({ position: z.number().int().optional() }), b); return exec(c, (x) => spaces.updateCollection(x, id, i)); }
-  @Delete('collections/:id') deleteCol(@TCtx() c: TenantContext, @Param('id') id: string) { return exec(c, (x) => spaces.deleteCollection(x, id)).then(() => ({ ok: true })); }
+  @Delete('collections/:id') deleteCol(@TCtx() c: TenantContext, @Param('id') id: string) { return exec(c, (x) => spaces.deleteCollection(x, id)).then((r) => ({ ok: true, ...r })); }
   @Put('spaces/:id/public-site') publicSite(@TCtx() c: TenantContext, @Param('id') id: string, @Body() b: unknown) { const i = parse(schemas.publicSite, b); return exec(c, (x) => spaces.setPublicSite(x, id, i)); }
 
   // acesso

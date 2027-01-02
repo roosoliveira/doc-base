@@ -13,6 +13,9 @@ export type TenantRoleName = (typeof TENANT_ROLES)[number];
 export const SPACE_ROLES = ['reader', 'editor', 'approver'] as const;
 export type SpaceRole = (typeof SPACE_ROLES)[number];
 /** 0 nenhum · 1 leitor · 2 editor · 3 aprovador (aprovador também edita) */
+/** Níveis de Coleção aninhados: Espaço → C1 → … → C5 → Documento (D8.1). Espelhado no CHECK da migração 1005. */
+export const MAX_COLLECTION_DEPTH = 5;
+
 export const ROLE_LEVEL: Record<SpaceRole, number> = { reader: 1, editor: 2, approver: 3 };
 export const levelToRole = (l: number): SpaceRole | null => (l >= 3 ? 'approver' : l === 2 ? 'editor' : l === 1 ? 'reader' : null);
 
@@ -81,7 +84,7 @@ export const schemas = {
   group: z.object({ name: z.string().min(1).max(80), description: z.string().max(500).nullable().optional() }),
   groupMembers: z.object({ userIds: z.array(z.string()) }),
   space: z.object({ name: z.string().min(1).max(120), slug: z.string().regex(/^[a-z0-9-]{1,80}$/).optional(), description: z.string().max(1000).nullable().optional(), icon: z.string().max(40).nullable().optional() }),
-  collection: z.object({ name: z.string().min(1).max(120), description: z.string().max(1000).nullable().optional() }),
+  collection: z.object({ name: z.string().min(1).max(120), description: z.string().max(1000).nullable().optional(), parentId: z.string().uuid().nullable().optional() }),
   accessRules: z.object({
     rules: z.array(z.object({ principalType: z.enum(['user', 'group', 'service_account']), principalId: z.string(), role: z.enum(SPACE_ROLES) })),
   }),
@@ -121,7 +124,7 @@ export const schemas = {
     spaceIds: z.array(z.string().uuid()).min(1), expiresInDays: z.number().int().min(1).max(730).nullable().optional(),
   }),
   search: z.object({
-    query: z.string().min(1).max(500), spaceIds: z.array(z.string().uuid()).optional(), typeKeys: z.array(z.string()).optional(),
+    query: z.string().min(1).max(500), spaceIds: z.array(z.string().uuid()).optional(), collectionIds: z.array(z.string().uuid()).optional(), typeKeys: z.array(z.string()).optional(),
     tags: z.array(z.string()).optional(), audience: z.enum(AUDIENCES).optional(), criticality: z.enum(CRITICALITIES).optional(),
     language: z.string().optional(), custom: z.record(z.unknown()).optional(), limit: z.number().int().min(1).max(50).default(10),
   }),

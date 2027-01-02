@@ -14,6 +14,7 @@ import { requireDocRole, requireSpaceRole, collectionRole, documentRole } from '
 import { validateMetadata, getDocumentType } from './types.js';
 import { checkDocumentQuota } from './tenants.js';
 import { enqueue } from './queue.js';
+import { collectionTrail } from './spaces.js';
 
 async function uniqueSlug(c: Ctx, title: string) {
   const base = slugify(title);
@@ -108,7 +109,9 @@ export async function getDocument(c: Ctx, id: string, opts: { language?: string 
       .from(versions).where(eq(versions.id, variant.draftVersionId)))[0] ?? null : null;
   const [type] = await c.tx.select().from(documentTypes).where(eq(documentTypes.id, doc.typeId));
   const [space] = await c.tx.select({ id: spaces.id, name: spaces.name, slug: spaces.slug }).from(spaces).where(eq(spaces.id, doc.spaceId));
-  const col = doc.collectionId ? (await c.tx.select({ id: collections.id, name: collections.name }).from(collections).where(eq(collections.id, doc.collectionId)))[0] ?? null : null;
+  // Coleção com o caminho completo (topo → ela), para breadcrumbs e MCP
+  const trail = doc.collectionId ? await collectionTrail(c, doc.collectionId) : [];
+  const col = trail.length ? { ...trail[trail.length - 1], path: trail } : null;
   const owner = doc.ownerId ? (await c.tx.select({ id: users.id, name: users.name, email: users.email }).from(users).where(eq(users.id, doc.ownerId)))[0] ?? null : null;
   if (opts.recordView && published) {
     await c.tx.insert(documentViews).values({ tenantId: c.tenantId, documentId: id, actorType: c.subject.type, actorId: subjectId(c.subject), source: c.source ?? 'ui' });
@@ -218,7 +221,7 @@ export async function listTrash(c: Ctx) {
 }
 
 export interface ListFilters {
-  spaceIds?: string[]; collectionId?: string; typeKeys?: string[]; tags?: string[]; ownerId?: string; status?: 'active' | 'archived';
+  spaceIds?: string[]; collectionId?: string; /** inclui subcoleções (padrão: true) */ recursive?: boolean; typeKeys?: string[]; tags?: string[]; ownerId?: string; status?: 'active' | 'archived';
   reviewOverdue?: boolean; publishedOnly?: boolean; language?: string; audience?: string; criticality?: string; limit?: number; offset?: number; q?: string;
 }
 
@@ -227,7 +230,10 @@ export async function listDocuments(c: Ctx, f: ListFilters = {}) {
   const lang = f.language ?? null;
   const conds = [sql`d.status = ${f.status ?? 'active'}`];
   if (f.spaceIds?.length) conds.push(sql`d.space_id = any(${`{${f.spaceIds.join(',')}}`}::uuid[])`);
-  if (f.collectionId) conds.push(sql`d.collection_id = ${f.collectionId}`);
+  if (f.collectionId) {
+    conds.push(f.recursive === false ? sql`d.collection_id = ${f.collectionId}`
+      : sql`d.collection_id in (select collection_subtree(${f.collectionId}::uuid))`);
+  }
   if (f.typeKeys?.length) conds.push(sql`t.key = any(${`{${f.typeKeys.join(',')}}`}::text[])`);
   if (f.ownerId) conds.push(sql`d.owner_id = ${f.ownerId}`);
   if (f.reviewOverdue) conds.push(sql`d.review_due_at < now()`);
@@ -240,6 +246,7 @@ export async function listDocuments(c: Ctx, f: ListFilters = {}) {
   const where = sql.join(conds, sql` and `);
   const r = await c.tx.execute(sql`
     select d.id, d.slug, d.space_id as "spaceId", s.name as "spaceName", d.collection_id as "collectionId",
+      case when d.collection_id is null then '{}'::text[] else collection_path(d.collection_id) end as "collectionPath",
       coalesce(pv.title, vd.title) as title, t.key as "typeKey", t.name as "typeName", v.language,
       pv.number as version, pv.published_at as "publishedAt", pv.metadata, d.owner_id as "ownerId", u.name as "ownerName",
       d.review_due_at as "reviewDueAt", (d.review_due_at < now()) as "reviewOverdue", d.updated_at as "updatedAt",

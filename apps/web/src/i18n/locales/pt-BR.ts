@@ -867,7 +867,7 @@ export default {
       saved: 'Política de aprovação salva',
     },
     collections: {
-      desc: 'Coleções organizam documentos dentro do espaço e podem restringir acesso e ter política própria.',
+      desc: 'Coleções organizam documentos dentro do espaço (até {n} níveis) e podem restringir acesso e ter política própria.',
       new: 'Nova coleção',
       newTitle: 'Nova coleção',
       editDesc: 'Coleção do espaço',
@@ -880,6 +880,13 @@ export default {
       updated: 'Coleção atualizada',
       deleteTitle: 'Excluir a coleção {name}?',
       deleteDesc: 'Os documentos da coleção voltam para a raiz do espaço.',
+      newSub: 'Nova subcoleção',
+      newSubTitle: 'Nova subcoleção em {name}',
+      parent: 'Coleção-pai',
+      parentHint: 'Vazio = topo do espaço. Até {n} níveis de coleção.',
+      maxDepth: 'Limite de {n} níveis atingido',
+      deleteDescEmpty: 'A coleção está vazia.',
+      deleteDescNested: '{cols} subcoleção(ões) e {docs} documento(s) sobem para {target}. Regras de acesso da coleção deixam de valer para eles.',
       deleted: 'Coleção excluída',
     },
     site: {
@@ -1278,5 +1285,9 @@ export default {
       refresh: 'Atualizar',
       limitNote: 'Mostrando os 300 eventos mais recentes.',
     },
+  },
+  collectionPicker: {
+    search: 'Buscar coleção…',
+    empty: 'Nenhuma coleção encontrada',
   },
 } as Record<string, unknown>;
