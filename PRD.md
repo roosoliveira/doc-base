@@ -71,6 +71,7 @@ O DocBase é uma wiki onde esse conhecimento é **escrito, governado, aprovado e
 - **D31** Capacidades MCP:
   - Tools de leitura: `list_spaces`, `search` (query + filtros), `get_document` (Markdown + metadados + relacionados), `list_documents` (por tipo/tag/espaço), `get_document_types`. Parâmetro `language` com fallback para o idioma padrão.
   - Tools de escrita: `propose_draft`, `propose_change`, `import_documents` (arquivos .md/.html/.docx/.pdf/.zip pelo mesmo conversor da importação, com imagens e alt text sugerido pela IA) geram uma Proposta de IA que sempre passa por aprovação. Exigem papel de editor ou capacidade `read_propose`.
+  - Tool de estrutura: `create_collection` (Coleção ou Subcoleção, herda permissões e política) — só Usuário Owner/Admin com escopo `docs:propose`; nunca Chave de API. Não é conteúdo, então não passa por aprovação; fica na auditoria (`collection.created`).
   - Resources: Documentos publicados endereçáveis por URI.
   - Prompts: ex. "aplicar tom de voz da empresa".
 - **D32** Rate limit sempre ativo por token/Chave; Quotas por Empresa.

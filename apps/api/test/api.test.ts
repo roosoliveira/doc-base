@@ -32,6 +32,19 @@ async function signup(key: string, name: string, email: string, superAdmin = fal
 const mcpCall = (token: string, method: string, params: any = {}) =>
   request(mcp).post('/mcp').set('authorization', `Bearer ${token}`).set('accept', 'application/json, text/event-stream').send({ jsonrpc: '2.0', id: 1, method, params });
 
+/** Token OAuth de `who` para a Acme com os escopos pedidos (fluxo completo com PKCE) */
+async function oauthToken(who: string, scope: string) {
+  const reg = await request(http).post('/oauth/register').send({ client_name: `Cliente ${who}`, redirect_uris: ['http://localhost:6274/callback'] });
+  const verifier = randomBytes(32).toString('base64url');
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const q = { client_id: reg.body.client_id, redirect_uri: 'http://localhost:6274/callback', response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', scope, state: 's' };
+  const auth = await agents[who].post('/api/oauth/authorize').send({ ...q, tenant_id: ids.acme });
+  const code = new URL(auth.body.redirectTo).searchParams.get('code')!;
+  const tok = await request(http).post('/oauth/token').type('form').send({ grant_type: 'authorization_code', code, client_id: q.client_id, redirect_uri: q.redirect_uri, code_verifier: verifier });
+  expect(tok.status, JSON.stringify(tok.body)).toBe(200);
+  return tok.body.access_token as string;
+}
+
 beforeAll(async () => {
   jobs.setPdfRenderer(async (html) => Buffer.from(`%PDF-fake ${html.length}`));
   await storage.ensureBucket();
@@ -252,6 +265,33 @@ describe('OAuth 2.1 + MCP (um token por Empresa)', () => {
     const names = (await mcpCall(ro.body.key, 'tools/list')).body.result.tools.map((t: any) => t.name);
     expect(names).not.toContain('import_documents');
     await drain();
+  });
+});
+
+describe('MCP: create_collection (estrutura, só Owner/Admin)', () => {
+  it('Owner com escopo de escrita cria Coleção e Subcoleção; os demais nem veem a tool', async () => {
+    const tools = async (t: string) => (await mcpCall(t, 'tools/list')).body.result.tools.map((x: any) => x.name);
+    const ana = await oauthToken('ana', 'docs:read docs:propose');
+    expect(await tools(ana)).toContain('create_collection');
+    const top = await mcpCall(ana, 'tools/call', { name: 'create_collection', arguments: { space_id: ids.space, name: 'Manual do usuário', description: 'Guias de uso' } });
+    expect(top.body.result.isError, JSON.stringify(top.body)).toBeFalsy();
+    const topId = top.body.result.structuredContent.collection_id;
+    const sub = await mcpCall(ana, 'tools/call', { name: 'create_collection', arguments: { space_id: ids.space, name: 'Primeiros passos', parent_id: topId } });
+    expect(sub.body.result.structuredContent).toMatchObject({ parent_id: topId, depth: 2 });
+    const listed = await mcpCall(ana, 'tools/call', { name: 'list_collections', arguments: { space_id: ids.space } });
+    expect(listed.body.result.structuredContent.collections.map((x: any) => x.path)).toEqual(expect.arrayContaining(['Manual do usuário', 'Manual do usuário / Primeiros passos']));
+    const audit = await agents.ana.get('/api/t/acme/audit?action=collection.created');
+    expect(audit.body.some((e: any) => e.resourceId === topId)).toBe(true);
+    // pai de outro Espaço é recusado
+    const other = await agents.ana.post('/api/t/acme/spaces').send({ name: 'Outro espaço' });
+    const bad = await mcpCall(ana, 'tools/call', { name: 'create_collection', arguments: { space_id: other.body.id, name: 'X', parent_id: topId } });
+    expect(bad.body.result.isError).toBe(true);
+    // só leitura, Member e Chave de API não organizam Espaços
+    expect(await tools(await oauthToken('ana', 'docs:read'))).not.toContain('create_collection');
+    expect(await tools(await oauthToken('edu', 'docs:read docs:propose'))).not.toContain('create_collection');
+    const sa = await agents.ana.post('/api/t/acme/service-accounts').send({ name: 'Organizador' });
+    const k = await agents.ana.post(`/api/t/acme/service-accounts/${sa.body.id}/keys`).send({ name: 'k', capability: 'read_propose', spaceIds: [ids.space] });
+    expect(await tools(k.body.key)).not.toContain('create_collection');
   });
 });
 

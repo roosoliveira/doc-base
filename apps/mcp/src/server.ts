@@ -8,7 +8,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import { AUDIENCES, CRITICALITIES, DomainError } from '@docbase/shared';
-import { run, type TenantContext, type Ctx, serviceAccounts, oauth, ratelimit, search, documents, spaces, types, proposals, images, audit, tenants } from '@docbase/core';
+import { run, isAdmin, type TenantContext, type Ctx, serviceAccounts, oauth, ratelimit, search, documents, spaces, types, proposals, images, audit, tenants } from '@docbase/core';
 import { documentViews } from '@docbase/db';
 
 type McpCtx = TenantContext & { canPropose: boolean };
@@ -207,6 +207,19 @@ export function buildServer(mc: McpCtx) {
       const lines = r.created.map((d) => `- ${d.title} (document_id: ${d.documentId}, de ${d.source})`);
       const warn = r.warnings.length ? `\n\nAvisos:\n${r.warnings.map((w) => `- ${w.file}: ${w.error}`).join('\n')}` : '';
       return text(`${r.created.length} documento(s) importado(s) como proposta e enviado(s) para aprovação. Nada foi publicado.\n${lines.join('\n')}${warn}`, r);
+    }));
+  }
+
+  // Estrutura (não é conteúdo): só Owner/Admin conectado com escopo de escrita; Chaves de API não organizam Espaços
+  if (mc.canPropose && isAdmin(mc)) {
+    server.registerTool('create_collection', {
+      title: 'Criar Coleção',
+      description: 'Cria uma Coleção (pasta) num Espaço, ou uma Subcoleção dentro de outra com parent_id (até 5 níveis). Só para Owner/Admin da Empresa. A Coleção nova herda as permissões e a política de aprovação do nível acima. Use list_collections para ver as existentes e não duplicar.',
+      inputSchema: { space_id: z.string(), name: z.string().trim().min(1).max(120), description: z.string().max(500).optional(), parent_id: z.string().optional().describe('collection_id da Coleção-pai (list_collections); vazio = topo do Espaço') },
+    }, async (a) => safe(async () => {
+      const col = await run(mc, (c) => spaces.createCollection(c, a.space_id, { name: a.name, description: a.description ?? null, parentId: a.parent_id ?? null }));
+      const item = { collection_id: col.id, space_id: col.spaceId, parent_id: col.parentId, name: col.name, depth: col.depth };
+      return text(`Coleção "${col.name}" criada (collection_id: ${col.id}${col.parentId ? ` · parent_id: ${col.parentId}` : ''}). Ela herda as permissões e a política de aprovação do nível acima.`, item);
     }));
   }
 
