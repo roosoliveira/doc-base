@@ -53,6 +53,8 @@ jobs:
           - { service: docbase-api, secret: RENDER_DEPLOY_HOOK_API }
           - { service: docbase-web, secret: RENDER_DEPLOY_HOOK_WEB }
           - { service: docbase-public, secret: RENDER_DEPLOY_HOOK_PUBLIC }
+          - { service: docbase-mcp, secret: RENDER_DEPLOY_HOOK_MCP }
+          - { service: docbase-collab, secret: RENDER_DEPLOY_HOOK_COLLAB }
     steps:
       - name: Disparar o deploy de ${{ matrix.service }}
         env:
